@@ -68,10 +68,33 @@ class TestBridge(unittest.TestCase):
             self.assertEqual(result["charts"][1]["status"],"unavailable")
             self.assertEqual(g.call_args_list[0].args[2]["after"],g.call_args_list[1].args[2]["after"])
             self.assertEqual(g.call_args_list[0].args[2]["before"],g.call_args_list[1].args[2]["before"])
+            self.assertEqual(g.call_args_list[0].args[2]["options"], "unaligned")
+            self.assertEqual(g.call_args_list[1].args[2]["options"], "unaligned")
         with patch.object(m,"charts",return_value={}):
             with self.assertRaises(ValueError): m.historical_context(["unknown"])
         for args in ({"charts":[]},{"charts":["a","a"]},{"charts":["a"]*5},{"charts":[1]},{"charts":["a"],"points":121},{"seconds":60}):
             with self.assertRaises(ValueError): m.call("operational_context",args)
+    def test_context_history_unaligned_window_boundaries(self):
+        chart = {"context":"prometheus.netmon.test","units":"bytes/s"}
+        def netdata_response(base, path, params, timeout=12):
+            # Netdata /api/v1/data treats after as exclusive and before
+            # as inclusive when options=unaligned is used.
+            self.assertEqual(params["options"], "unaligned")
+            return {"labels":["time","value"], "data":[
+                [params["before"], 10],
+                [params["after"] + 30, 20]
+            ]}
+        with patch.object(m, "charts", return_value={"test":chart}):
+            with patch.object(m, "get", side_effect=netdata_response):
+                result = m.historical_context(["test"], 900, 30)
+        history = result["charts"][0]
+        self.assertTrue(result["complete"])
+        self.assertEqual(history["status"], "ok")
+        self.assertEqual(history["data"][0][0], result["after"] + 30)
+        self.assertEqual(history["data"][-1][0], result["before"])
+        self.assertTrue(all(result["after"] <= row[0] <= result["before"]
+                            for row in history["data"]))
+
     def test_context_history_dispatch(self):
         with patch.object(m,"context_bundle",return_value={"groups":[]}), patch.object(m,"historical_context",return_value={"complete":True}) as h:
             self.assertTrue(m.call("operational_context",{"charts":["a"],"seconds":60,"points":10})["history"]["complete"])
