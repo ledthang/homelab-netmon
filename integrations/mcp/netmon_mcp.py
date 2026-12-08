@@ -256,7 +256,7 @@ def response(req):
     result=None
     if method=="initialize":
         version=params.get("protocolVersion")
-        result={"protocolVersion":version if isinstance(version,str) and version in VERSIONS else "2025-03-26","capabilities":{"tools":{}},"serverInfo":{"name":"homelab-netmon","version":"0.4.0-dev"}}
+        result={"protocolVersion":version if isinstance(version,str) and version in VERSIONS else "2025-03-26","capabilities":{"tools":{}},"serverInfo":{"name":"homelab-netmon","version":"0.4.0"}}
     elif method=="ping":
         result={}
     elif method=="tools/list":
