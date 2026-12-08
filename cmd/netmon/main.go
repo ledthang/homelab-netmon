@@ -16,6 +16,8 @@ import (
  "time"
  "github.com/ledthang/homelab-netmon/internal/adapter"
  "github.com/ledthang/homelab-netmon/internal/adapters/generic"
+ "github.com/ledthang/homelab-netmon/internal/adapters/cisco"
+ "github.com/ledthang/homelab-netmon/internal/adapters/aruba"
  "github.com/ledthang/homelab-netmon/internal/adapters/mikrotik"
  "github.com/ledthang/homelab-netmon/internal/adapters/se109p"
  "github.com/ledthang/homelab-netmon/internal/core"
@@ -31,7 +33,7 @@ func load(path string)(config,error){
 }
 func open(d device)(adapter.Adapter,error){
  var r core.Registry
- for _,name:=range []string{"generic","mikrotik"}{n:=name;_ = r.Register(n,func()(adapter.Adapter,error){if d.Host==""||d.CommunityFile==""{return nil,fmt.Errorf("host and community file required")};b,e:=os.ReadFile(d.CommunityFile);if e!=nil{return nil,fmt.Errorf("cannot read community file")};secret:=strings.TrimRight(string(b),"\r\n");if secret==""{return nil,fmt.Errorf("empty community")};a:=&generic.Adapter{ID:d.ID,Reader:snmp.Client{Host:d.Host,Port:d.Port,Community:secret}};if n=="mikrotik"{return &mikrotik.Adapter{Adapter:a},nil};return a,nil})}
+ for _,name:=range []string{"generic","mikrotik","cisco","aruba"}{n:=name;_ = r.Register(n,func()(adapter.Adapter,error){if d.Host==""||d.CommunityFile==""{return nil,fmt.Errorf("host and community file required")};b,e:=os.ReadFile(d.CommunityFile);if e!=nil{return nil,fmt.Errorf("cannot read community file")};secret:=strings.TrimRight(string(b),"\r\n");if secret==""{return nil,fmt.Errorf("empty community")};a:=&generic.Adapter{ID:d.ID,Reader:snmp.Client{Host:d.Host,Port:d.Port,Community:secret}};switch n{case "mikrotik":return &mikrotik.Adapter{Adapter:a},nil;case "cisco":return &cisco.Adapter{Adapter:a},nil;case "aruba":return &aruba.Adapter{Adapter:a},nil};return a,nil})}
  _=r.Register("se109p",func()(adapter.Adapter,error){if d.Endpoint==""{return nil,fmt.Errorf("endpoint required")};return &se109p.Adapter{ID:d.ID,Endpoint:d.Endpoint},nil})
  return r.Open(d.Adapter)
 }

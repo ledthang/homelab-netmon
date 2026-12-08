@@ -2,8 +2,8 @@
   "Listen": "127.0.0.1:9877",
   "Devices": [
     {"ID":"router","Adapter":"mikrotik","Host":"192.0.2.10","CommunityFile":"/etc/netmon/snmp-community"},
-    {"ID":"switch","Adapter":"generic","Host":"192.0.2.20","CommunityFile":"/etc/netmon/snmp-community"},
-    {"ID":"ap","Adapter":"generic","Host":"192.0.2.30","CommunityFile":"/etc/netmon/snmp-community"},
+    {"ID":"switch","Adapter":"cisco","Host":"192.0.2.20","CommunityFile":"/etc/netmon/snmp-community"},
+    {"ID":"ap","Adapter":"aruba","Host":"192.0.2.30","CommunityFile":"/etc/netmon/snmp-community"},
     {"ID":"poe-switch","Adapter":"se109p","Endpoint":"http://127.0.0.1:9876/api/v1/snapshot"}
   ]
 }
