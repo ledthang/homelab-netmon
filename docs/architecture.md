@@ -13,7 +13,7 @@ A single native process with compile-time registered adapters, not dynamically l
 
 Adapters declare collection groups and default intervals. Runtime configuration selects adapter and credentials per device. Failed groups preserve last successful observations but expose failure and freshness separately. Unsupported metrics are absent, never represented as zero. Counters retain integer precision; rates require two valid samples and reset/discontinuity checks. SNMP rates use IF-MIB metadata, while SE109P uses separate upstream timestamps and observed link/uptime guards. Undetected resets remain possible.
 
-The SE109P adapter consumes the independently deployed exporter via its versioned JSON API. It does not authenticate to the switch or duplicate its collector.
+The SE109P adapter consumes [SE109P Pro Exporter](https://github.com/ledthang/se109p-pro-exporter) via its versioned JSON API. Install and operate the exporter using its own documentation. Netmon derives best-effort packet rates from upstream timestamps and observed link/uptime changes; unknown counter width and unreported resets limit accuracy. No wrap is inferred and basic/detail categories are not summed.
 
 ## Public repository boundary
 

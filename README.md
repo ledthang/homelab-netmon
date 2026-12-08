@@ -24,9 +24,9 @@ A lightweight, read-only network infrastructure monitor for homelabs. Collect SN
 | mikrotik | SNMP v2c | Generic + CPU/storage; optional DHCP and pool usage |
 | cisco | SNMP v2c | Generic + CPU/PoE budget; optional memory, temperature and per-port PSE |
 | aruba | SNMP v2c | Generic + optional radio clients, utilization, noise floor and state |
-| se109p | HTTP JSON | Ports, throughput, PoE, packet counts and guarded rates, VLAN/PVID |
+| se109p | HTTP JSON | External collector: [SE109P Pro Exporter](https://github.com/ledthang/se109p-pro-exporter) |
 
-Mercury requires the separate [SE109P Pro exporter v0.1.0](https://github.com/ledthang/se109p-pro-exporter/releases/tag/v0.1.0); Netmon does not log in to the switch itself. Vendor capabilities vary by firmware. See [optional enrichment](docs/vendor-enrichment.md) and [vendor mapping](docs/vendor-mapping.md).
+Install and configure [SE109P Pro Exporter](https://github.com/ledthang/se109p-pro-exporter) separately for Mercury switches. Netmon consumes its snapshot API. See [adapter configuration](docs/configuration.md) and [optional enrichment](docs/vendor-enrichment.md).
 
 ## Architecture
 
@@ -82,7 +82,6 @@ See [configuration reference](docs/configuration.md) for fields, defaults, endpo
 | Endpoint | Default | Purpose |
 |---|---|---|
 | Netmon HTTP | 127.0.0.1:9877 | Snapshot, health, history and metrics |
-| SE109P exporter | 127.0.0.1:9876 | Separate Mercury collector |
 | Netdata | 19999 | Optional dashboards, history and alerts |
 | MCP HTTP | 127.0.0.1:9878/mcp | Authenticated agent tools |
 
@@ -97,11 +96,11 @@ Keep upstream APIs private. If a reverse proxy runs on a separate host, bind onl
 
 The initial release scope was live tested on one Linux amd64 deployment: four vendor adapters, 20 collection groups, Netdata history and dashboards, SNMP packet rates, Aruba noise floor, Mercury packet rates, Cisco thermal warning and six-tool HTTPS MCP discovery. Discord delivery was reported working; recovery transitions were not independently verified. ARM64 is cross-compiled, not hardware validated.
 
-Mercury rates are best-effort: counter width and unreported reset behavior remain unknown. No wrap is inferred and basic/detail categories are not summed. Missing samples are not zero. SNMPv3, standalone alert delivery and SQLite hard quotas are not implemented. See [changelog](CHANGELOG.md) for release notes.
+Vendor-derived rates are best-effort; see [rate limitations](docs/architecture.md). Missing samples are not zero. SNMPv3, standalone alert delivery and SQLite hard quotas are not implemented. See [changelog](CHANGELOG.md) for release notes.
 
 ## Security
 
-Only monitor devices you administer. SNMP v2c and the Mercury management HTTP protocol are unencrypted. Use restricted management networks, least privilege, protected credential files and trusted TLS certificates. MCP is read-only but exposes sensitive telemetry; restrict it to authorized clients. Never commit real inventories, raw captures, tokens or webhook URLs.
+Only monitor devices you administer. SNMP v2c is unencrypted. Use restricted management networks, least privilege, protected credential files and trusted TLS certificates. MCP is read-only but exposes sensitive telemetry; restrict it to authorized clients. Never commit real inventories, raw captures, tokens or webhook URLs.
 
 ## Development
 

@@ -10,9 +10,9 @@ Additional bridge, ARP and LLDP walks timed out; a subsequent sysUpTime GET succ
 
 Standard interface collection and optional Cisco PoE/environmental and Aruba wireless telemetry have been live tested on one deployment. Aruba radio noise floor was observed as positive magnitude and is normalized to negative dBm. Other firmware requires validation. See [vendor mapping](vendor-mapping.md).
 
-## Mercury
+## External collectors
 
-Use the upstream SE109P Pro exporter v0.1.0. It exposes /api/v1/snapshot with group health, timestamps and cached observations. HTTP 503 can contain a valid partial snapshot. Do not treat stale groups as current. Firmware-specific raw counters are not guaranteed monotonic. Best-effort packet rates have been live validated; no wrap is inferred, and basic/detailed categories are not summed.
+Mercury switch discovery, firmware support and native HTTP protocol are maintained in [SE109P Pro Exporter](https://github.com/ledthang/se109p-pro-exporter). See [configuration](configuration.md) for the Netmon adapter.
 
 ## References
 

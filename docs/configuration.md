@@ -10,7 +10,7 @@ Netmon reads JSON from `-config` (default `config.json`; systemd uses `/etc/netm
 | RetentionDays | 7 (1–90) |
 | DisableHistory | false; set true when Netdata is the sole history store |
 
-Each device needs ID and Adapter. SNMP adapters need Host and CommunityFile, with optional Port (default 161). The se109p adapter needs Endpoint (the exporter's snapshot URL, not the switch URL). CiscoEnrichment, ArubaEnrichment and MikroTikEnrichment default to false; see [vendor enrichment](vendor-enrichment.md). Restart Netmon after changes.
+Each device needs ID and Adapter. SNMP adapters need Host and CommunityFile, with optional Port (default 161). The se109p adapter needs Endpoint (the snapshot URL from [SE109P Pro Exporter](https://github.com/ledthang/se109p-pro-exporter), not the switch URL). Refer to the exporter repository for installation and configuration. CiscoEnrichment, ArubaEnrichment and MikroTikEnrichment default to false; see [vendor enrichment](vendor-enrichment.md). Restart Netmon after changes.
 
 ## Read-only endpoints
 

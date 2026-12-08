@@ -4,6 +4,6 @@ Cisco CPU: CISCO-PROCESS-MIB cpmCPUTotal5minRev (.1.3.6.1.4.1.9.9.109.1.1.1.1.8)
 
 Aruba inherits generic IF-MIB and optionally collects radio clients, utilization, status and noise floor from the Instant radio table. See [vendor enrichment](vendor-enrichment.md).
 
-Mercury exporter v0.1.0: ports, PoE, detailed packet observations and VLAN/PVID. Raw packet observations remain gauges; separate guarded packet-rate gauges are derived without inferring wraps. The upstream group's timestamp is preserved. Configuration freshness permits the upstream default 300s interval.
+For Mercury device telemetry and field mappings, see [SE109P Pro Exporter](https://github.com/ledthang/se109p-pro-exporter). Netmon-specific rate semantics are described in [architecture](architecture.md).
 
-References: RFC 3621, CISCO-PROCESS-MIB, upstream SE109P exporter protocol documentation.
+References: RFC 3621, CISCO-PROCESS-MIB, the linked upstream repository.
