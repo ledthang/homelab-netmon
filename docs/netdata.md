@@ -8,7 +8,7 @@ Set DisableHistory to true in Netmon's runtime JSON if Netdata is the sole histo
 
 Metrics carry device, adapter and group labels, plus normalized metric labels where applicable. Only healthy, fresh group gauges are exported. Failed groups still expose netmon_group_up=0, but their old telemetry is omitted. Rates are already bits per second; do not differentiate these gauges again. Netmon JSON retains raw counters and last successful observations.
 
-Generic Netdata charts are the initial integration. Vendor-specific chart profiles, alert rules and separate remote-node identity are not implemented yet. Validate chart cardinality, missing-data behavior and resource use on the installed Agent version.
+The custom Netmon profile and optional lightweight configuration are provided in [deploy/netdata](../deploy/netdata/README.md). Bandwidth grouping has been live validated on v2.13.0; the expanded profile requires live validation. Alert rules and separate remote-node identity are not implemented yet. Validate chart cardinality, missing-data behavior and resource use on the installed Agent version.
 
 Reference: https://learn.netdata.cloud/docs/collecting-metrics/collectors/applications/prometheus-endpoint
 

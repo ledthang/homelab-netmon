@@ -1,0 +1,5 @@
+# Dedicated network dashboard only. This disables other go.d modules.
+enabled: yes
+default_run: no
+modules:
+  prometheus: yes

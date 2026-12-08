@@ -1,0 +1,28 @@
+# Netdata dashboard
+
+The Netmon profile targets Netdata v2.13.0. The bandwidth chart structure and dedicated lightweight Agent configuration were validated on a live Linux deployment. The expanded chart profile still requires live validation.
+
+Install only the custom profile into an existing Agent:
+
+```sh
+sudo install -d -m 0755 /etc/netdata/go.d/prometheus.profiles
+sudo install -m 0644 profiles/netmon.yaml /etc/netdata/go.d/prometheus.profiles/netmon.yaml
+sudo systemctl restart netdata
+```
+
+The above assumes the working directory is deploy/netdata and an existing Netmon Prometheus job. Merge prometheus.conf.example into existing jobs if necessary. Auto profile selection is sufficient. Do not overwrite existing jobs. Review the Netdata journal and /api/v1/charts after restart.
+
+The profile covers bandwidth, status, capacity, CPU, storage, power and collection health. It preserves the per-interface identity; traffic across bridges, VLANs and physical interfaces must not be summed as a device total. PSE groups remain distinct. State metrics use source enum values (IF-MIB admin/oper status, vendor PoE status, and 0/1 health); they are not boolean conversions. Missing measurements must not be treated as zero. Uncovered metric families retain generic charts.
+
+## Optional dedicated lightweight Agent
+
+The *.lightweight files are opt-in examples for a dedicated network dashboard, not general-purpose defaults. They disable host collectors and other go.d modules. Back up existing configuration, inspect and merge changes manually; do not overwrite other workloads' monitoring. The sd examples disable local-listener and Docker discovery to prevent duplicate collection. Their exact paths are /etc/netdata/go.d/sd/net_listeners.conf and /etc/netdata/go.d/sd/docker.conf.
+
+The web listener is loopback by default. Use an authenticated reverse proxy or a restricted management listener with firewall ACLs if remote access is needed. Retention size is a DB-engine target rather than a total-directory quota. Keep SQLite enabled until Netdata historical collection is verified, then optionally set DisableHistory=true in Netmon without deleting existing history.
+
+## References
+
+- https://github.com/netdata/netdata/blob/v2.13.0/src/go/plugin/go.d/collector/prometheus/profile-format.md
+- https://github.com/netdata/netdata/blob/v2.13.0/src/go/plugin/framework/charttpl/README.md
+
+No host inventory, production metric snapshots or credentials are included.

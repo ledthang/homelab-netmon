@@ -1,0 +1,47 @@
+# Dedicated network dashboard only. Review existing configuration before merging.
+[db]
+    update every = 15s
+    db = dbengine
+    storage tiers = 2
+    dbengine page cache size = 16MiB
+    dbengine tier 0 retention size = 256MiB
+    dbengine tier 0 retention time = 7d
+    dbengine tier 1 retention size = 256MiB
+    dbengine tier 1 retention time = 90d
+
+[plugins]
+    enable running new plugins = no
+    go.d = yes
+    netdata pulse = yes
+    idlejitter = no
+    tc = no
+    diskspace = no
+    proc = no
+    cgroups = no
+    timex = no
+    slabinfo = no
+    freeipmi = no
+    ipmi = no
+    statsd = no
+    charts.d = no
+    nfacct = no
+    ioping = no
+    scripts.d = no
+    ebpf = no
+    ebpf-go = no
+    otel = no
+    dem = no
+    python.d = no
+    apps = no
+    network-viewer = no
+    systemd-units = no
+    debugfs = no
+    systemd-journal = no
+    perf = no
+
+[ml]
+    enabled = no
+
+[web]
+    bind to = 127.0.0.1:19999
+    web server threads = 2

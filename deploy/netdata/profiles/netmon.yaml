@@ -1,0 +1,180 @@
+match: 'netmon_*'
+app: netmon
+
+template:
+  family: Network Infrastructure
+  context_namespace: netmon
+  groups:
+    - family: Interfaces
+      metrics:
+        - netmon_interface_rx_rate
+        - netmon_interface_tx_rate
+        - netmon_interface_admin_status
+        - netmon_interface_oper_status
+        - netmon_interface_speed
+      charts:
+        - title: Interface Bandwidth
+          context: interface_bandwidth
+          units: 'Mbps'
+          algorithm: absolute
+          instances:
+            by_labels: [device, interface, if_index]
+          dimensions:
+            - selector: netmon_interface_rx_rate
+              name: RX
+              options:
+                divisor: 1000000
+                float: true
+            - selector: netmon_interface_tx_rate
+              name: TX
+              options:
+                divisor: 1000000
+                float: true
+        - title: Interface Status
+          context: interface_status
+          units: 'state'
+          algorithm: absolute
+          instances:
+            by_labels: [device, interface, if_index]
+          dimensions:
+            - selector: netmon_interface_admin_status
+              name: admin
+            - selector: netmon_interface_oper_status
+              name: operational
+        - title: Link Capacity
+          context: interface_capacity
+          units: 'Mbps'
+          algorithm: absolute
+          instances:
+            by_labels: [device, interface, if_index]
+          dimensions:
+            - selector: netmon_interface_speed
+              name: capacity
+              options:
+                divisor: 1000000
+                float: true
+    - family: Resources
+      metrics:
+        - netmon_cpu_load
+        - netmon_cpu_load_5min
+        - netmon_storage_used
+        - netmon_storage_total
+      charts:
+        - title: CPU Load
+          context: cpu_usage
+          units: '%'
+          algorithm: absolute
+          instances:
+            by_labels: [device]
+          dimensions:
+            - selector: netmon_cpu_load
+              name_from_label: core
+        - title: CPU Five Minute Average
+          context: cpu_5min
+          units: '%'
+          algorithm: absolute
+          instances:
+            by_labels: [device]
+          dimensions:
+            - selector: netmon_cpu_load_5min
+              name_from_label: processor
+        - title: Storage Capacity
+          context: storage_capacity
+          units: 'MiB'
+          algorithm: absolute
+          instances:
+            by_labels: [device, type, storage]
+          dimensions:
+            - selector: netmon_storage_used
+              name: used
+              options:
+                divisor: 1048576
+                float: true
+            - selector: netmon_storage_total
+              name: total
+              options:
+                divisor: 1048576
+                float: true
+    - family: PoE
+      metrics:
+        - netmon_poe_budget
+        - netmon_poe_consumption
+        - netmon_poe_power
+        - netmon_poe_voltage
+        - netmon_poe_current
+        - netmon_poe_status
+      charts:
+        - title: Power Budget
+          context: poe_power_budget
+          units: 'W'
+          algorithm: absolute
+          instances:
+            by_labels: [device]
+            optional_by_labels: [pse_group]
+          dimensions:
+            - selector: netmon_poe_budget
+              name: capacity
+            - selector: netmon_poe_consumption
+              name: consumed
+        - title: Port Power
+          context: poe_port_power
+          units: 'W'
+          algorithm: absolute
+          instances:
+            by_labels: [device, interface, if_index]
+          dimensions:
+            - selector: netmon_poe_power
+              name: power
+        - title: Port Voltage
+          context: poe_port_voltage
+          units: 'V'
+          algorithm: absolute
+          instances:
+            by_labels: [device, interface, if_index]
+          dimensions:
+            - selector: netmon_poe_voltage
+              name: voltage
+        - title: Port Current
+          context: poe_port_current
+          units: 'A'
+          algorithm: absolute
+          instances:
+            by_labels: [device, interface, if_index]
+          dimensions:
+            - selector: netmon_poe_current
+              name: current
+        - title: Port PoE Status
+          context: poe_port_status
+          units: 'state'
+          algorithm: absolute
+          instances:
+            by_labels: [device, interface, if_index]
+          dimensions:
+            - selector: netmon_poe_status
+              name: status
+    - family: Health
+      metrics:
+        - netmon_group_up
+        - netmon_uptime
+      charts:
+        - title: Collection Health
+          context: collection_health
+          units: 'state'
+          algorithm: absolute
+          instances:
+            by_labels: [device]
+          dimensions:
+            - selector: netmon_group_up
+              name_from_label: group
+        - title: Device Uptime
+          context: device_uptime
+          units: 'seconds'
+          algorithm: absolute
+          instances:
+            by_labels: [device]
+          dimensions:
+            - selector: netmon_uptime
+              name: uptime
+              options:
+                divisor: 100
+                float: true
