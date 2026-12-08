@@ -6,7 +6,9 @@
 
 A lightweight, read-only network infrastructure monitor for homelabs. Collect SNMP, vendor HTTP, DNS and IDS telemetry in one native Go process, visualize it in Netdata, and give AI agents restricted access through MCP. No Docker or Prometheus server required.
 
-## What's new in v0.3.0
+## What's new in v0.4.0
+
+The read-only MCP `operational_context` tool combines freshness-bounded device groups, selected operational gauges, active Netmon alarms and optional Netdata history from up to four exact Netmon chart IDs. It preserves source timestamps and null samples; it does not infer incidents or causality. See [operational context](docs/correlation.md).
 
 [Suricata monitoring](docs/suricata.md) consumes the upstream Corelight exporter for sensor health, capture throughput and loss, detection rates, flow creation, protocol flows, memory and ruleset telemetry. Guarded rate calculations, worker charts and optional alarms are included. Existing [AdGuard Home monitoring](docs/adguardhome.md) supports native DNS collection and cached cluster aggregation.
 
@@ -17,7 +19,7 @@ A lightweight, read-only network infrastructure monitor for homelabs. Collect SN
 - Independent collection groups, bounded concurrency, freshness-aware health and cached snapshots.
 - Optional SQLite history and Prometheus-compatible metrics.
 - Netdata dashboards and optional availability, utilization and environmental alarms; native Netdata Discord notifications.
-- Seven read-only MCP tools over authenticated Streamable HTTP, with HTTPS terminated at a reverse proxy.
+- Eight read-only MCP tools over authenticated Streamable HTTP, with HTTPS terminated at a reverse proxy.
 - Native systemd deployment, Linux amd64/arm64 binaries and SHA256 checksums.
 
 ## Supported adapters
@@ -103,7 +105,7 @@ Keep upstream APIs private. If a reverse proxy runs on a separate host, bind onl
 
 ## Validation and limitations
 
-Suricata adapter has automated parser, rate and HTTP tests. End-to-end dashboard and alarm acceptance is not yet verified. See the [Suricata guide](docs/suricata.md) for supported exporter metrics and omissions.
+Suricata adapter has automated parser, rate and HTTP tests. MCP discovery and tool validation are covered by CI; live historical acceptance for `operational_context` remains pending on the v0.4.0 deployment. See the [Suricata guide](docs/suricata.md) for supported exporter metrics and omissions.
 
 AdGuard Home v1.0.0 compatibility, cluster aggregation, Netdata chart integration and read-only MCP calls have been validated. Live degraded/recovery notification transitions and DNS-specific SQLite history have not been independently validated.
 
