@@ -14,6 +14,7 @@ import (
  "sync"
  "strconv"
  "path/filepath"
+ "github.com/ledthang/homelab-netmon/internal/export/prometheus"
  "github.com/ledthang/homelab-netmon/internal/storage"
  "github.com/ledthang/homelab-netmon/internal/storage/sqlite"
  "syscall"
@@ -54,6 +55,7 @@ func main(){
  mux:=http.NewServeMux();mux.HandleFunc("/api/v1/snapshot",func(w http.ResponseWriter,r *http.Request){if r.Method!=http.MethodGet{w.WriteHeader(405);return};type item struct{Adapter string;Groups map[string]model.GroupState};out:=map[string]item{};for k,s:=range states{out[k]=item{s.Adapter,s.Cache.Snapshot()}};w.Header().Set("Content-Type","application/json");_ = json.NewEncoder(w).Encode(out)})
  mux.HandleFunc("/healthz",func(w http.ResponseWriter,r *http.Request){for _,s:=range states{g:=s.Cache.Snapshot();for _,expected:=range s.A.Groups(){v,ok:=g[expected.Name];if !ok||!v.Healthy||time.Since(v.LastSuccess)>2*expected.Interval+45*time.Second{http.Error(w,"not ready",503);return}}};fmt.Fprintln(w,"ok")})
  mux.HandleFunc("/api/v1/history",func(w http.ResponseWriter,r *http.Request){if r.Method!=http.MethodGet{w.WriteHeader(405);return};if history==nil{http.Error(w,"history disabled",503);return};v:=r.URL.Query();hours,e:=strconv.Atoi(v.Get("hours"));if e!=nil||hours<1||hours>24*cfg.RetentionDays{http.Error(w,"invalid hours",400);return};bucket,e:=strconv.Atoi(v.Get("bucket"));if e!=nil||bucket<1||bucket>86400||int64(hours)*3600/int64(bucket)>2000{http.Error(w,"invalid bucket",400);return};labels:=map[string]string{};if raw:=v.Get("labels");raw!=""{if len(raw)>2048||json.Unmarshal([]byte(raw),&labels)!=nil{http.Error(w,"invalid labels",400);return}};if _,ok:=states[v.Get("device")];!ok||v.Get("metric")==""{http.Error(w,"invalid device or metric",400);return};now:=time.Now().UTC();q:=storage.Query{Device:v.Get("device"),Metric:v.Get("metric"),Labels:labels,From:now.Add(-time.Duration(hours)*time.Hour),To:now,Bucket:time.Duration(bucket)*time.Second};qctx,cancel:=context.WithTimeout(r.Context(),5*time.Second);defer cancel();points,e:=history.Query(qctx,q);if e!=nil{http.Error(w,"history query failed",503);return};w.Header().Set("Content-Type","application/json");_ = json.NewEncoder(w).Encode(points)})
+ mux.HandleFunc("/metrics",func(w http.ResponseWriter,r *http.Request){if r.Method!=http.MethodGet{w.WriteHeader(405);return};d:=map[string]prometheus.Device{};for id,s:=range states{d[id]=prometheus.Device{Adapter:s.Adapter,Groups:s.A.Groups(),States:s.Cache.Snapshot()}};w.Header().Set("Content-Type","text/plain; version=0.0.4; charset=utf-8");prometheus.Write(w,d,time.Now())})
  server:=&http.Server{Addr:cfg.Listen,Handler:mux,ReadHeaderTimeout:5*time.Second,WriteTimeout:10*time.Second,IdleTimeout:30*time.Second}
  go func(){<-ctx.Done();c,cancel:=context.WithTimeout(context.Background(),5*time.Second);defer cancel();_ = server.Shutdown(c)}()
  if e=server.ListenAndServe();e!=nil&&e!=http.ErrServerClosed{log.Print(e)};stop();wg.Wait()

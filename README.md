@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/ledthang/homelab-netmon/actions/workflows/ci.yml/badge.svg)](https://github.com/ledthang/homelab-netmon/actions/workflows/ci.yml)
 
-Lightweight, modular network monitoring with extensible device adapters and SNMP telemetry. Includes derived interface traffic rates and optional SQLite history; dashboard and alerting are planned.
+Lightweight, modular network monitoring with extensible device adapters and SNMP telemetry. Includes derived interface traffic rates and optional SQLite history; optional Netdata visualization via /metrics. Native alerting is planned.
 
 ## Development status
 
@@ -69,7 +69,7 @@ See [architecture](docs/architecture.md), [discovery](docs/discovery.md) and [ve
 
 ## Development
 
-Go 1.22+. Run go mod tidy, go vet ./... and go test -race ./.... Alerting, SNMPv3 configuration and dashboard are not implemented yet.
+Go 1.22+. Run go mod tidy, go vet ./... and go test -race ./.... Native alerting, SNMPv3 configuration and customized Netdata charts are not implemented yet.
 
 ## Security
 
@@ -90,3 +90,7 @@ curl -G http://127.0.0.1:9877/api/v1/history \\
 ```
 
 Rates are derived only across consecutive successful samples. Counter64 decreases and changed link/discontinuity metadata suppress rates. Counter32 fallback requires known speed and a sample interval that precludes multiple wraps; wrap inference is conditional, not proof of no reset. Missing rates are not zero. Mercury already reports instantaneous rates and is not converted to synthetic byte counters. Storage writes are batched per observation and duplicate upstream timestamps are ignored.
+
+## Visualization
+
+Use [Netdata integration](docs/netdata.md) for dashboards and historical charts. Netmon remains usable without Netdata through its JSON and Prometheus APIs. SQLite history can be disabled to avoid storing the same data twice.

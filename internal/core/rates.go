@@ -3,7 +3,6 @@ package core
 import (
  "encoding/json"
  "math"
- "time"
  "github.com/ledthang/homelab-netmon/internal/model"
 )
 

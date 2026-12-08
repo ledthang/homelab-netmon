@@ -1,0 +1,4 @@
+jobs:
+  - name: netmon
+    url: http://127.0.0.1:9877/metrics
+    update_every: 15
