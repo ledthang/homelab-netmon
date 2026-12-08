@@ -97,4 +97,4 @@ Use [Netdata integration](docs/netdata.md) for dashboards and historical charts.
 
 ## Agent integration
 
-Use the [read-only stdio MCP bridge](integrations/mcp/README.md) for device snapshots, health, alarms and bounded Netdata history. No additional listening port is required.
+Use the [read-only Streamable HTTP MCP service](integrations/mcp/README.md) behind an HTTPS reverse proxy for device snapshots, health, alarms and bounded Netdata history. Native systemd deployment with bearer authentication; the local backend defaults to loopback port 9878.
