@@ -94,3 +94,7 @@ Rates are derived only across consecutive successful samples. Counter64 decrease
 ## Visualization
 
 Use [Netdata integration](docs/netdata.md) for dashboards and historical charts. Netmon remains usable without Netdata through its JSON and Prometheus APIs. SQLite history can be disabled to avoid storing the same data twice. See [deployment templates](deploy/netdata/README.md) and [optional vendor telemetry](docs/vendor-enrichment.md).
+
+## Agent integration
+
+Use the [read-only stdio MCP bridge](integrations/mcp/README.md) for device snapshots, health, alarms and bounded Netdata history. No additional listening port is required.

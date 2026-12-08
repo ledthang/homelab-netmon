@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+"""Read-only MCP stdio bridge; Python standard library only."""
+import json
+import os
+import re
+import sys
+import urllib.request
+import urllib.parse
+
+MAX_BODY = 8 * 1024 * 1024
+MAX_LINE = 65536
+BASE = os.environ.get("NETMON_URL", "http://127.0.0.1:9877").rstrip("/")
+NETDATA = os.environ.get("NETDATA_URL", "http://127.0.0.1:19999").rstrip("/")
+VERSIONS = {"2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"}
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+
+def get(base, path, params=None):
+    u = urllib.parse.urlsplit(base)
+    if u.scheme not in ("http", "https") or not u.hostname or u.username or u.password or u.query or u.fragment:
+        raise ValueError("Invalid configured upstream URL")
+    req = urllib.request.Request(base + path + ("?" + urllib.parse.urlencode(params) if params else ""), headers={"Accept": "application/json"})
+    with OPENER.open(req, timeout=12) as resp:
+        raw = resp.read(MAX_BODY + 1)
+    if len(raw) > MAX_BODY:
+        raise ValueError("Upstream response too large")
+    return json.loads(raw)
+
+def schema(properties=None, required=None):
+    return {"type":"object","properties":properties or {}, "required":required or [],"additionalProperties":False}
+
+STR = {"type":"string","minLength":1,"maxLength":512}
+TOOLS = [
+    ("list_devices", "List configured devices and collection health, without raw metric values.", schema()),
+    ("device_snapshot", "Read one device's normalized gauges and group timestamps. Unhealthy group observations may be stale.", schema({"device":STR},["device"])),
+    ("list_charts", "List Netmon charts from Netdata; optionally filter context by exact name.", schema({"context":STR})),
+    ("chart_history", "Read recent history for an exact Netmon chart ID from list_charts. Seconds is lookback, points is maximum requested samples.", schema({"chart":STR,"seconds":{"type":"integer","minimum":15,"maximum":86400},"points":{"type":"integer","minimum":1,"maximum":300}},["chart"])),
+    ("list_alarms", "List Netmon alarms including CLEAR and active states.", schema()),
+    ("network_health", "Summarize required and optional collection groups plus Netdata alarm states.", schema()),
+]
+
+def validate(name, args):
+    spec = next((s for n, _, s in TOOLS if n == name), None)
+    if spec is None or not isinstance(args, dict):
+        raise ValueError("Unknown tool or invalid arguments")
+    if set(args)-set(spec["properties"]) or set(spec["required"])-set(args):
+        raise ValueError("Invalid argument names")
+    for k, v in args.items():
+        s = spec["properties"][k]
+        if s["type"] == "string" and (not isinstance(v,str) or not 1 <= len(v) <= 512):
+            raise ValueError("Invalid string argument")
+        if s["type"] == "integer" and (type(v) is not int or not s["minimum"] <= v <= s["maximum"]):
+            raise ValueError("Invalid integer argument")
+
+def devices():
+    return get(BASE, "/api/v1/snapshot")
+
+def overview(data):
+    return [{"device":d,"adapter":v["Adapter"],"groups":[{"group":g,"healthy":s["Healthy"],"last_success":s["LastSuccess"],"attempts":s["Attempts"],"errors":s["Errors"]} for g,s in sorted(v["Groups"].items())]} for d,v in sorted(data.items())]
+
+def charts():
+    return {k:v for k,v in get(NETDATA,"/api/v1/charts")["charts"].items() if v.get("context","").startswith("prometheus.netmon.")}
+
+def alarms():
+    return [{"name":v.get("name"),"chart":v.get("chart"),"status":v.get("status"),"value":v.get("value")} for v in get(NETDATA,"/api/v1/alarms",{"all":""})["alarms"].values() if v.get("name","").startswith("netmon_")]
+
+def call(name, args):
+    validate(name,args)
+    if name == "list_devices":
+        return overview(devices())
+    if name == "device_snapshot":
+        data = devices()
+        if args["device"] not in data:
+            raise ValueError("Unknown device")
+        d=data[args["device"]]
+        for s in d["Groups"].values():
+            if s.get("Observation"):
+                s["Observation"]["Metrics"]=[m for m in (s["Observation"].get("Metrics") or []) if m.get("Kind")=="gauge"]
+        return d
+    if name == "list_charts":
+        return [{"id":k,"context":v["context"],"units":v.get("units"),"dimensions":list(v.get("dimensions",{}))} for k,v in sorted(charts().items()) if not args.get("context") or args["context"]==v["context"]]
+    if name == "chart_history":
+        if args["chart"] not in charts():
+            raise ValueError("Unknown or non-Netmon chart")
+        return get(NETDATA,"/api/v1/data",{"chart":args["chart"],"after":-args.get("seconds",300),"points":args.get("points",60),"format":"json"})
+    if name == "list_alarms":
+        return alarms()
+    if name == "network_health":
+        result={"devices":overview(devices())}
+        # A failed health request is not evidence of healthy devices.
+        try:
+            with OPENER.open(BASE+"/healthz",timeout=5) as resp:
+                result["required_health"]=resp.status==200 and resp.read(64).strip()==b"ok"
+        except urllib.error.HTTPError as e:
+            result["required_health"]=False if e.code==503 else None
+        except OSError:
+            result["required_health"]=None
+        try:
+            result["alarms"]=alarms()
+        except (OSError,ValueError,KeyError):
+            result["alarms"]=None
+        return result
+
+def response(req):
+    ident=req.get("id")
+    method=req.get("method")
+    if req.get("jsonrpc")!="2.0" or not isinstance(method,str):
+        return {"jsonrpc":"2.0","id":ident,"error":{"code":-32600,"message":"Invalid request"}}
+    if "id" not in req:
+        return None
+    params=req.get("params") or {}
+    if not isinstance(params,dict):
+        return {"jsonrpc":"2.0","id":ident,"error":{"code":-32602,"message":"Invalid params"}}
+    result=None
+    if method=="initialize":
+        version=params.get("protocolVersion")
+        result={"protocolVersion":version if isinstance(version,str) and version in VERSIONS else "2025-03-26","capabilities":{"tools":{}},"serverInfo":{"name":"homelab-netmon","version":"0.1.0"}}
+    elif method=="ping":
+        result={}
+    elif method=="tools/list":
+        result={"tools":[{"name":n,"description":d,"inputSchema":s,"annotations":{"readOnlyHint":True,"destructiveHint":False,"idempotentHint":True,"openWorldHint":False}} for n,d,s in TOOLS]}
+    elif method=="tools/call":
+        try:
+            data=call(params.get("name"),params.get("arguments",{}))
+            value=json.dumps(data,ensure_ascii=False,allow_nan=False)
+            if len(value.encode())>MAX_BODY:
+                raise ValueError("Tool result too large; narrow the query")
+            result={"content":[{"type":"text","text":value}]}
+        except Exception as e:
+            # Do not return arbitrary upstream response bodies or URLs.
+            message=str(e) if isinstance(e,ValueError) else "Upstream request failed ("+type(e).__name__+")"
+            result={"isError":True,"content":[{"type":"text","text":message[:512]}]}
+    else:
+        return {"jsonrpc":"2.0","id":ident,"error":{"code":-32601,"message":"Method not found"}}
+    return {"jsonrpc":"2.0","id":ident,"result":result}
+
+def main():
+    for raw in iter(lambda:sys.stdin.buffer.readline(MAX_LINE+1), b""):
+        if len(raw)>MAX_LINE:
+            # Stop rather than interpreting the remainder as another request.
+            return
+        try:
+            req=json.loads(raw)
+            if not isinstance(req,dict):
+                raise ValueError("Invalid request")
+            result=response(req)
+        except (ValueError,TypeError):
+            result={"jsonrpc":"2.0","id":None,"error":{"code":-32700,"message":"Invalid JSON or request"}}
+        if result is not None:
+            print(json.dumps(result,ensure_ascii=False,allow_nan=False),flush=True)
+if __name__=="__main__":
+    main()
