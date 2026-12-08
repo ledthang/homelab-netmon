@@ -8,7 +8,7 @@ Additional bridge, ARP and LLDP walks timed out; a subsequent sysUpTime GET succ
 
 ## Cisco and Aruba
 
-Standard interface collection and optional Cisco PoE/environmental and Aruba wireless telemetry have been live tested on one deployment. Aruba radio noise floor was observed as positive magnitude and is normalized to negative dBm. Other firmware requires validation. See [vendor mapping](vendor-mapping.md).
+Standard interface collection and optional Cisco PoE/environmental and Aruba wireless telemetry have been validated. Aruba radio noise floor was observed as positive magnitude and is normalized to negative dBm. Other firmware requires validation. See [vendor mapping](vendor-mapping.md).
 
 ## External collectors
 

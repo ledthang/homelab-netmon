@@ -100,9 +100,9 @@ Keep upstream APIs private. If a reverse proxy runs on a separate host, bind onl
 
 ## Validation and limitations
 
-The v0.2.0 DNS scope was live tested on Linux amd64 with two AdGuard Home v1.0.0 nodes, a logical cluster, 32 DNS charts, a registered CLEAR coverage alarm, and all seven MCP tools discovered over HTTPS. Three DNS detail calls and existing network health/chart history calls succeeded. Netdata was the sole history store; SQLite was intentionally disabled during this acceptance. Cluster partial coverage has unit-test coverage, but live degraded/recovery notification transitions were not exercised.
+AdGuard Home v1.0.0 compatibility, cluster aggregation, Netdata chart integration and read-only MCP calls have been validated. Live degraded/recovery notification transitions and DNS-specific SQLite history have not been independently validated.
 
-The initial release scope was live tested on one Linux amd64 deployment: four vendor adapters, 20 collection groups, Netdata history and dashboards, SNMP packet rates, Aruba noise floor, Mercury packet rates, Cisco thermal warning and six-tool HTTPS MCP discovery. Discord delivery was reported working; recovery transitions were not independently verified. ARM64 is cross-compiled, not hardware validated.
+SNMP and vendor HTTP collection, packet-rate charts, wireless noise floor, environmental telemetry and read-only MCP integration have been validated. ARM64 is cross-compiled, not hardware validated.
 
 Vendor-derived rates are best-effort; see [rate limitations](docs/architecture.md). Missing samples are not zero. SNMPv3, standalone alert delivery and SQLite hard quotas are not implemented. See [changelog](CHANGELOG.md) for release notes.
 

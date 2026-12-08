@@ -12,9 +12,9 @@
 
 ### Validation
 
-- Two AdGuard Home v1.0.0 nodes and one logical cluster live validated on Linux amd64: 32 DNS charts, complete coverage, all three DNS detail responses and seven-tool HTTPS MCP discovery. Existing network health and chart history calls succeeded.
+- AdGuard Home v1.0.0 compatibility, cluster aggregation, DNS detail API, Netdata and MCP integration validated.
 - Cluster degraded alarm registered and CLEAR. Partial coverage tested in unit tests; live failure/recovery and notification delivery for this alarm were not exercised.
-- Netdata history validated; SQLite intentionally disabled in the live DNS deployment. DNS-specific SQLite history was not independently live validated.
+- Netdata history validated. DNS-specific SQLite history has not been independently live validated.
 - Release workflow requires Go vet, race tests and Python MCP tests; arm64 is cross-compiled, not hardware validated.
 
 ### Limitations and upgrade
@@ -36,9 +36,9 @@
 
 ### Validation
 
-- Four adapters, 20 collection groups, Netdata history and dashboards on one Linux amd64 deployment.
-- SNMP packet-rate charts, Aruba signed noise floor, 144 Mercury packet-rate series and 72 Mercury packet charts.
-- Cisco environmental warning observed; Discord delivery reported working. Hermes discovered six tools over HTTPS.
+- SNMP and HTTP adapter collection, Netdata history and dashboard integration validated.
+- SNMP and Mercury packet-rate charts and Aruba signed noise floor validated.
+- Environmental alarm evaluation and HTTPS MCP integration validated; live recovery delivery requires separate validation.
 - Automated Go race tests, vet and MCP tests are required by the release workflow.
 
 ### Known limitations

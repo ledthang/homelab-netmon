@@ -30,7 +30,7 @@ Netdata and selected SQLite metrics are included; existing MCP snapshot and char
 
 Merge new Netdata selectors and install the updated profile and optional health alarm together. The cluster degraded alarm triggers on sustained incomplete coverage and clears on recovery. dns_window_avg_qps is the window total divided by window duration, not real-time QPS. Multiple simultaneous windows and true instantaneous QPS remain deferred: rolling totals cannot be safely differenced. The existing required collection health endpoint remains distinct from cluster completeness.
 
-Live acceptance: two v1.0.0 nodes, complete cluster, 32 DNS charts, CLEAR registered alarm, seven MCP tools and three successful DNS detail calls. Netdata history was used with SQLite disabled. Live degraded/recovery notifications were not exercised.
+AdGuard Home v1.0.0 compatibility, DNS detail, cluster aggregation, Netdata integration and MCP calls have been validated. Live degraded/recovery notification transitions and DNS-specific SQLite history require separate validation.
 
 ```sh
 curl -fsS http://127.0.0.1:9877/metrics | grep '^netmon_dns_'
