@@ -52,3 +52,21 @@ jobs:
         - netmon_interface_tx_multicast_packets_rate
         - netmon_interface_rx_broadcast_packets_rate
         - netmon_interface_tx_broadcast_packets_rate
+        - netmon_interface_rx_good_packets_rate
+        - netmon_interface_tx_good_packets_rate
+        - netmon_interface_rx_failed_packets_rate
+        - netmon_interface_tx_failed_packets_rate
+        - netmon_interface_rx_crc_packets_rate
+        - netmon_interface_tx_crc_packets_rate
+        - netmon_interface_rx_pause_packets_rate
+        - netmon_interface_tx_pause_packets_rate
+        - netmon_interface_rx_undersize_packets_rate
+        - netmon_interface_tx_undersize_packets_rate
+        - netmon_interface_rx_oversize_packets_rate
+        - netmon_interface_tx_oversize_packets_rate
+        - netmon_interface_rx_fragments_packets_rate
+        - netmon_interface_tx_fragments_packets_rate
+        - netmon_interface_rx_jabbers_packets_rate
+        - netmon_interface_tx_jabbers_packets_rate
+        - netmon_interface_rx_collisions_packets_rate
+        - netmon_interface_tx_collisions_packets_rate

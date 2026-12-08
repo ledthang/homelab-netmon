@@ -11,7 +11,7 @@ import (
  "github.com/ledthang/homelab-netmon/internal/model"
 )
 
-type Adapter struct { ID, Endpoint string; Client *http.Client }
+type Adapter struct { ID, Endpoint string; Client *http.Client; rates packetTracker }
 type status struct { Healthy bool; LastSuccess time.Time }
 type snapshot struct {
  UptimeSeconds uint64
@@ -37,7 +37,8 @@ func(a *Adapter) fetch(ctx context.Context)(envelope,error){
  b,e:=io.ReadAll(io.LimitReader(res.Body,1048577));if e!=nil||len(b)>1048576{return v,fmt.Errorf("invalid response size")}
  if e=json.Unmarshal(b,&v);e!=nil||v.Snapshot==nil{return v,fmt.Errorf("invalid snapshot")};return v,nil
 }
-func(a *Adapter) Collect(ctx context.Context,group string)(model.Observation,error){
+func(a *Adapter) Collect(ctx context.Context,group string)(result model.Observation, err error){
+ defer func(){if err!=nil{a.rates.invalidate(group)}}()
  var o model.Observation
  v,e:=a.fetch(ctx);if e!=nil{return o,e};g,ok:=v.Groups[group];if !ok||!g.Healthy||g.LastSuccess.IsZero()||time.Since(g.LastSuccess)>maxAge(group)||g.LastSuccess.After(time.Now().Add(10*time.Second)){return o,fmt.Errorf("upstream group unhealthy or stale")}
  o.CollectedAt=g.LastSuccess;s:=v.Snapshot
@@ -59,7 +60,7 @@ func(a *Adapter) Collect(ctx context.Context,group string)(model.Observation,err
   real("poe_budget","watts",float64(s.PoEBudget.System_power_limit)/10,nil);real("poe_consumption","watts",float64(s.PoEBudget.System_power_consumption)/10,nil)
   for i:=0;i<8;i++{l:=map[string]string{"if_index":fmt.Sprint(i+1),"interface":fmt.Sprintf("port%d",i+1)};real("poe_power","watts",float64(p.Power[i])/10,l);if p.Voltage[i]>0{real("poe_voltage","volts",float64(p.Voltage[i])/10,l)};if p.Current[i]>0{real("poe_current","amperes",float64(p.Current[i])/1000,l)};add("poe_status","",p.Powerstatus[i],l)}
  default:return o,fmt.Errorf("unknown group")
- };return o,nil
+ };if group=="ports"||group=="details"{a.rates.apply(group,v,&o)};return o,nil
 }
 
 func maxAge(g string)time.Duration{if g=="config"{return 11*time.Minute};if g=="details"{return 3*time.Minute};return 2*time.Minute}

@@ -29,7 +29,7 @@ No host inventory, production metric snapshots or credentials are included.
 
 ## Interface quality
 
-Utilization is calculated independently for RX and TX using the link capacity reported by the same successful snapshot. It is omitted for down links, unknown capacity and invalid rates; logical interfaces may have nominal rather than physical capacity. Error/discard rates use IF-MIB counters, suppress resets and ambiguous Counter32 intervals, and are not available for the SE109P raw vendor packet counters whose width/reset semantics are unverified. Missing samples are not zero. Update both the profile and job selector when upgrading.
+Utilization is calculated independently for RX and TX using the link capacity reported by the same successful snapshot. It is omitted for down links, unknown capacity and invalid rates; logical interfaces may have nominal rather than physical capacity. Error/discard rates use IF-MIB counters, suppress resets and ambiguous Counter32 intervals, and are not mapped to SE109P vendor failed/CRC counters; those have their own charts. Missing samples are not zero. Update both the profile and job selector when upgrading.
 
 ## Optional alarms
 
@@ -48,7 +48,7 @@ On a native installation where /etc/netdata is root:root mode 0700, the daemon c
 
 ## Packet rate coverage
 
-SNMP interfaces expose separate RX/TX unicast, multicast and broadcast packets/s when supported. HC counters are preferred; legacy Counter32 rates are conservative and unavailable when wrap/reset ambiguity cannot be excluded. SE109P raw packet counts remain unconverted until counter width and reset behavior are verified. No total packet rate is fabricated from incomplete categories.
+SNMP interfaces expose separate RX/TX unicast, multicast and broadcast packets/s when supported. HC counters are preferred; legacy Counter32 rates are conservative and unavailable when wrap/reset ambiguity cannot be excluded. SE109P also exposes best-effort packet rates from raw samples with separate basic/detail timestamps, observed link epoch and uptime guards. Counter width is unknown; decreases are suppressed, not corrected for wrap. Unreported resets and undetected wraps remain possible. Basic and detailed categories are not summed. No total packet rate is fabricated from incomplete categories.
 
 ## Discord delivery and recovery acceptance
 

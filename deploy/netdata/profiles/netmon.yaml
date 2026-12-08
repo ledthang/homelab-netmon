@@ -24,7 +24,160 @@ template:
         - netmon_interface_tx_multicast_packets_rate
         - netmon_interface_rx_broadcast_packets_rate
         - netmon_interface_tx_broadcast_packets_rate
+        - netmon_interface_rx_good_packets_rate
+        - netmon_interface_tx_good_packets_rate
+        - netmon_interface_rx_failed_packets_rate
+        - netmon_interface_tx_failed_packets_rate
+        - netmon_interface_rx_crc_packets_rate
+        - netmon_interface_tx_crc_packets_rate
+        - netmon_interface_rx_pause_packets_rate
+        - netmon_interface_tx_pause_packets_rate
+        - netmon_interface_rx_undersize_packets_rate
+        - netmon_interface_tx_undersize_packets_rate
+        - netmon_interface_rx_oversize_packets_rate
+        - netmon_interface_tx_oversize_packets_rate
+        - netmon_interface_rx_fragments_packets_rate
+        - netmon_interface_tx_fragments_packets_rate
+        - netmon_interface_rx_jabbers_packets_rate
+        - netmon_interface_tx_jabbers_packets_rate
+        - netmon_interface_rx_collisions_packets_rate
+        - netmon_interface_tx_collisions_packets_rate
       charts:
+        - title: Interface Good Packets
+          context: interface_good_packets
+          units: 'packets/s'
+          algorithm: absolute
+          instances:
+            by_labels: [device, interface, if_index]
+          dimensions:
+            - selector: netmon_interface_rx_good_packets_rate
+              name: RX
+              options:
+                float: true
+            - selector: netmon_interface_tx_good_packets_rate
+              name: TX
+              options:
+                float: true
+        - title: Interface Failed Packets
+          context: interface_failed_packets
+          units: 'packets/s'
+          algorithm: absolute
+          instances:
+            by_labels: [device, interface, if_index]
+          dimensions:
+            - selector: netmon_interface_rx_failed_packets_rate
+              name: RX
+              options:
+                float: true
+            - selector: netmon_interface_tx_failed_packets_rate
+              name: TX
+              options:
+                float: true
+        - title: Interface Crc Packets
+          context: interface_crc_packets
+          units: 'packets/s'
+          algorithm: absolute
+          instances:
+            by_labels: [device, interface, if_index]
+          dimensions:
+            - selector: netmon_interface_rx_crc_packets_rate
+              name: RX
+              options:
+                float: true
+            - selector: netmon_interface_tx_crc_packets_rate
+              name: TX
+              options:
+                float: true
+        - title: Interface Pause Packets
+          context: interface_pause_packets
+          units: 'packets/s'
+          algorithm: absolute
+          instances:
+            by_labels: [device, interface, if_index]
+          dimensions:
+            - selector: netmon_interface_rx_pause_packets_rate
+              name: RX
+              options:
+                float: true
+            - selector: netmon_interface_tx_pause_packets_rate
+              name: TX
+              options:
+                float: true
+        - title: Interface Undersize Packets
+          context: interface_undersize_packets
+          units: 'packets/s'
+          algorithm: absolute
+          instances:
+            by_labels: [device, interface, if_index]
+          dimensions:
+            - selector: netmon_interface_rx_undersize_packets_rate
+              name: RX
+              options:
+                float: true
+            - selector: netmon_interface_tx_undersize_packets_rate
+              name: TX
+              options:
+                float: true
+        - title: Interface Oversize Packets
+          context: interface_oversize_packets
+          units: 'packets/s'
+          algorithm: absolute
+          instances:
+            by_labels: [device, interface, if_index]
+          dimensions:
+            - selector: netmon_interface_rx_oversize_packets_rate
+              name: RX
+              options:
+                float: true
+            - selector: netmon_interface_tx_oversize_packets_rate
+              name: TX
+              options:
+                float: true
+        - title: Interface Fragments Packets
+          context: interface_fragments_packets
+          units: 'packets/s'
+          algorithm: absolute
+          instances:
+            by_labels: [device, interface, if_index]
+          dimensions:
+            - selector: netmon_interface_rx_fragments_packets_rate
+              name: RX
+              options:
+                float: true
+            - selector: netmon_interface_tx_fragments_packets_rate
+              name: TX
+              options:
+                float: true
+        - title: Interface Jabbers Packets
+          context: interface_jabbers_packets
+          units: 'packets/s'
+          algorithm: absolute
+          instances:
+            by_labels: [device, interface, if_index]
+          dimensions:
+            - selector: netmon_interface_rx_jabbers_packets_rate
+              name: RX
+              options:
+                float: true
+            - selector: netmon_interface_tx_jabbers_packets_rate
+              name: TX
+              options:
+                float: true
+        - title: Interface Collisions Packets
+          context: interface_collisions_packets
+          units: 'packets/s'
+          algorithm: absolute
+          instances:
+            by_labels: [device, interface, if_index]
+          dimensions:
+            - selector: netmon_interface_rx_collisions_packets_rate
+              name: RX
+              options:
+                float: true
+            - selector: netmon_interface_tx_collisions_packets_rate
+              name: TX
+              options:
+                float: true
         - title: Interface Unicast Packets
           context: interface_unicast_packets
           units: 'packets/s'
