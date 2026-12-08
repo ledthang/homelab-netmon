@@ -296,6 +296,53 @@ class TestBridge(unittest.TestCase):
         self.assertTrue(payload["groups"][0]["fresh"])
         self.assertEqual(payload["active_alarms"], [])
 
+    def test_collector_interval_freshness_policy(self):
+        from datetime import datetime, timedelta, timezone
+        now = datetime(2025, 1, 1, tzinfo=timezone.utc)
+        groups = {}
+        intervals = {"poe": 30, "temperature": 120, "config": 300,
+                     "radios": 60, "details": 60, "memory": 120,
+                     "poe_ports": 120, "poe_port_power": 120,
+                     "ip_pools": 120, "dhcp": 60}
+        for group, interval in intervals.items():
+            groups[group] = {"Healthy": True, "Observation": {
+                "CollectedAt": (now-timedelta(seconds=2*interval+45)).isoformat(),
+                "Metrics": [{"Name":"temperature_state","Kind":"gauge","Integer":2}]}}
+        groups["unknown"] = groups["poe"]
+        data = {"fixture":{"Adapter":"test","Groups":groups,
+                           "GroupIntervalsSeconds":intervals}}
+        out = {g["group"]:g for g in m.operational_context(data, [], now)["groups"]}
+        for group, interval in intervals.items():
+            self.assertTrue(out[group]["fresh"], group)
+            self.assertEqual(out[group]["freshness_limit_seconds"], 2*interval+45)
+            self.assertEqual(out[group]["collection_interval_seconds"], interval)
+            self.assertEqual(out[group]["freshness_policy"], "collector_interval")
+            self.assertEqual(out[group]["metrics"][0]["value"], 2)
+        self.assertEqual(out["unknown"]["freshness_reason"], "unmapped")
+        later = now + timedelta(microseconds=1)
+        out = {g["group"]:g for g in m.operational_context(data, [], later)["groups"]}
+        self.assertTrue(all(not out[g]["fresh"] and out[g]["freshness_reason"] == "stale" for g in intervals))
+        data["fixture"]["GroupIntervalsSeconds"] = {"poe": True}
+        out = {g["group"]:g for g in m.operational_context(data, [], now)["groups"]}
+        self.assertEqual(out["poe"]["freshness_reason"], "unmapped")
+
+    def test_history_row_metadata(self):
+        import time
+        now = int(time.time())
+        chart = {"context":"prometheus.netmon.test","units":"state"}
+        rows = [[now-10,None,None],[now-20,0,None],[now-30,1,2]]
+        with patch.object(m,"charts",return_value={"a":chart,"b":chart}), patch.object(m,"get",side_effect=[{"labels":["time","a","b"],"data":rows},TimeoutError()]):
+            result = m.historical_context(["a","b"],60,10)
+        self.assertFalse(result["retrieval_complete"])
+        self.assertEqual(result["complete"], result["retrieval_complete"])
+        a,b = result["charts"]
+        self.assertEqual((a["row_count"],a["populated_rows"],a["null_rows"],a["partial_rows"]),(3,2,1,1))
+        self.assertAlmostEqual(a["populated_row_ratio"],2/3)
+        self.assertEqual(a["data"],list(reversed(rows)))
+        self.assertEqual(b["error_reason"],"timeout")
+        self.assertIsNone(b["row_count"])
+        self.assertIsNone(b["populated_row_ratio"])
+
     def test_context_history_dispatch(self):
         with patch.object(m,"context_bundle",return_value={"groups":[]}), patch.object(m,"historical_context",return_value={"complete":True}) as h:
             self.assertTrue(m.call("operational_context",{"charts":["a"],"seconds":60,"points":10})["history"]["complete"])

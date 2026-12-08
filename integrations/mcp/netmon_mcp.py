@@ -89,6 +89,11 @@ CONTEXT_METRICS = {
     "suricata_capture_drop_ratio", "suricata_throughput_bps",
     "suricata_alerts_rate", "suricata_alert_overflow_rate",
     "suricata_rules_failed", "suricata_reassembly_gaps_rate",
+    "temperature_state", "temperature_celsius", "temperature_threshold_celsius",
+    "memory_pool_used", "memory_pool_free", "memory_pool_total",
+    "poe_budget", "poe_consumption", "poe_power", "poe_status",
+    "radio_noise_floor", "radio_utilization_4s", "radio_utilization_64s",
+    "radio_status", "radio_clients", "dhcp_leases", "ip_pool_used",
 }
 # Conservative defaults for known collection groups. Unknown groups are
 # deliberately not used as fresh operational evidence.
@@ -111,9 +116,32 @@ def operational_context(data, alarm_data, now, selected=None):
                 age = (now - stamp).total_seconds()
             except (ValueError, TypeError, AttributeError, OverflowError):
                 pass
-            limit = CONTEXT_AGE.get(group)
-            fresh = bool(state.get("Healthy") and age is not None
-                         and limit is not None and -5 <= age <= limit)
+            intervals = entry.get("GroupIntervalsSeconds")
+            interval = intervals.get(group) if isinstance(intervals, dict) else None
+            valid_interval = (type(interval) in (int, float) and
+                              math.isfinite(interval) and 1 <= interval <= 86400)
+            # Legacy collectors lack interval metadata; retain conservative fallback.
+            if valid_interval:
+                limit, policy = 2 * interval + 45, "collector_interval"
+            elif "GroupIntervalsSeconds" not in entry:
+                limit, policy = CONTEXT_AGE.get(group), "legacy_default"
+            else:
+                limit, policy = None, "unmapped"
+            if limit is None:
+                policy = "unmapped"
+            if not state.get("Healthy"):
+                reason = "unhealthy"
+            elif age is None:
+                reason = "missing_or_invalid_timestamp"
+            elif age < -5:
+                reason = "future_timestamp"
+            elif limit is None:
+                reason = "unmapped"
+            elif age > limit:
+                reason = "stale"
+            else:
+                reason = "fresh"
+            fresh = reason == "fresh"
             metrics = []
             truncated = False
             if fresh:
@@ -133,6 +161,9 @@ def operational_context(data, alarm_data, now, selected=None):
             records.append({"device": device, "adapter": entry["Adapter"],
                             "group": group, "collected_at": timestamp,
                             "age_seconds": age, "fresh": fresh,
+                            "collection_interval_seconds": interval if valid_interval else None,
+                            "freshness_limit_seconds": limit, "freshness_policy": policy,
+                            "freshness_reason": reason,
                             "healthy": bool(state.get("Healthy")),
                             "metrics": metrics, "truncated": truncated})
     active = None if alarm_data is None else [
@@ -173,7 +204,7 @@ def historical_context(ids, seconds=900, points=60):
             seen = set()
             for row in rows:
                 if (not isinstance(row,list) or len(row) != len(labels)
-                        or type(row[0]) is not int or not start <= row[0] <= end
+                        or type(row[0]) is not int or not start < row[0] <= end
                         or row[0] in seen):
                     raise ValueError("Unexpected history timestamp or shape")
                 if any(v is not None and (type(v) not in (int,float) or not math.isfinite(v)) for v in row[1:]):
@@ -181,14 +212,24 @@ def historical_context(ids, seconds=900, points=60):
                 seen.add(row[0])
                 clean.append(row)
             clean.sort(key=lambda row: row[0])
+            populated = sum(any(v is not None for v in row[1:]) for row in clean)
+            partial = sum(any(v is None for v in row[1:]) and any(v is not None for v in row[1:]) for row in clean)
             record.update(status="ok", labels=labels, data=clean,
-                          populated_rows=sum(any(v is not None for v in row[1:]) for row in clean))
-        except (OSError, ValueError, KeyError, TypeError, OverflowError):
-            record.update(status="unavailable", data=None)
+                          row_count=len(clean), populated_rows=populated,
+                          null_rows=len(clean)-populated, partial_rows=partial,
+                          populated_row_ratio=populated/len(clean) if clean else None)
+        except (OSError, ValueError, KeyError, TypeError, OverflowError) as exc:
+            reason = ("timeout" if isinstance(exc, TimeoutError) else
+                      "http_error" if isinstance(exc, urllib.error.HTTPError) else
+                      "upstream_error" if isinstance(exc, OSError) else "invalid_response")
+            record.update(status="unavailable", data=None, error_reason=reason,
+                          row_count=None, populated_rows=None, null_rows=None,
+                          partial_rows=None, populated_row_ratio=None)
         records.append(record)
+    complete = all(r["status"] == "ok" for r in records)
     return {"after":start, "before":end, "requested_points":points,
-            "charts":records, "complete":all(r["status"] == "ok" for r in records),
-            "semantics":"Shared requested time window, not guaranteed identical bucket timestamps. Null means missing data; no interpolation or causal inference."}
+            "charts":records, "complete":complete, "retrieval_complete":complete,
+            "semantics":"Complete means successful chart retrieval, not sample coverage. Populated rows contain at least one non-null value; partial rows contain both null and numeric values. Ratios describe returned rows only. Shared requested time window, not guaranteed identical bucket timestamps. Null means missing data; no interpolation or causal inference."}
 
 def context_bundle(selected=None):
     data = devices()
