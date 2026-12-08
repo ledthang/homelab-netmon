@@ -14,6 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
@@ -29,6 +31,10 @@ jobs:
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
             version="$GITHUB_REF_NAME"
+          elif [[ "$GITHUB_REF" == refs/heads/main ]] &&
+               [[ "$(git diff-tree --root --no-commit-id --name-only -r HEAD -- VERSION)" == VERSION ]]; then
+            version="$(cat VERSION)"
+            [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
           else
             version="build-${GITHUB_SHA:0:12}"
           fi
@@ -49,6 +55,17 @@ jobs:
         run: |
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             gh release create "$VERSION" dist/* --verify-tag --title "$VERSION" --notes-file CHANGELOG.md
+          elif [[ "$VERSION" == v* ]]; then
+            # A version-file change on main explicitly requests a stable release.
+            # GitHub creates the matching tag at this tested commit if absent.
+            if git ls-remote --exit-code --tags origin "refs/tags/$VERSION" >/dev/null; then
+              echo "Release tag already exists; refusing to replace it" >&2
+              exit 1
+            else
+              rc=$?
+              [[ "$rc" == 2 ]] || exit "$rc"
+            fi
+            gh release create "$VERSION" dist/* --target "$GITHUB_SHA" --title "$VERSION" --notes-file CHANGELOG.md
           else
             gh release create "$VERSION" dist/* --target "$GITHUB_SHA" --prerelease --title "$VERSION" --notes "Development build; live validation pending." || gh release upload "$VERSION" dist/* --clobber
           fi

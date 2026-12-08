@@ -114,4 +114,4 @@ go test -race ./...
 python3 -m unittest discover -s integrations/mcp -v
 ```
 
-Use Conventional Commits. Main-branch builds are prereleases; version tags produce stable releases after tests. See [discovery notes](docs/discovery.md) and [architecture](docs/architecture.md).
+Use Conventional Commits. Main-branch builds are prereleases by default. An explicit change to VERSION on main or a version tag requests a stable release after tests. Stable tags are never overwritten. See [discovery notes](docs/discovery.md) and [architecture](docs/architecture.md).
