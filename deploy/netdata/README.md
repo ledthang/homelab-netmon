@@ -26,3 +26,7 @@ The web listener is loopback by default. Use an authenticated reverse proxy or a
 - https://github.com/netdata/netdata/blob/v2.13.0/src/go/plugin/framework/charttpl/README.md
 
 No host inventory, production metric snapshots or credentials are included.
+
+## Interface quality
+
+Utilization is calculated independently for RX and TX using the link capacity reported by the same successful snapshot. It is omitted for down links, unknown capacity and invalid rates; logical interfaces may have nominal rather than physical capacity. Error/discard rates use IF-MIB counters, suppress resets and ambiguous Counter32 intervals, and are not available for the SE109P raw vendor packet counters whose width/reset semantics are unverified. Missing samples are not zero. Update both the profile and job selector when upgrading.

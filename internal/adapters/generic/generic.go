@@ -54,7 +54,7 @@ func Interfaces(base,ext []gosnmp.SnmpPDU)[]model.Metric{
   for _,v:=range []struct{hc,legacy,name string}{{"6","10","interface_rx_bytes"},{"10","16","interface_tx_bytes"},{"7","11","interface_rx_unicast_packets"},{"11","17","interface_tx_unicast_packets"}}{
    p:=x[id][v.hc];if p.Type!=gosnmp.Counter64{p=row[v.legacy]};if p.Type==gosnmp.Counter32||p.Type==gosnmp.Counter64{l:=map[string]string{"if_index":id,"interface":name,"counter_bits":"32"};if p.Type==gosnmp.Counter64{l["counter_bits"]="64"};if n,ok:=Uint(p);ok{out=append(out,IntMetric(v.name,"",model.Counter,n,l))}}
   }
-  for col,n:=range map[string]string{"13":"interface_rx_discards","14":"interface_rx_errors","19":"interface_tx_discards","20":"interface_tx_errors"}{add(n,"packets",model.Counter,row[col])}
+  for col,n:=range map[string]string{"13":"interface_rx_discards","14":"interface_rx_errors","19":"interface_tx_discards","20":"interface_tx_errors"}{p:=row[col];if p.Type==gosnmp.Counter32{if v,ok:=Uint(p);ok{l:=map[string]string{"if_index":id,"interface":name,"counter_bits":"32"};out=append(out,IntMetric(n,"packets",model.Counter,v,l))}}}
   add("interface_counter_discontinuity","centiseconds",model.Gauge,x[id]["19"])
  }
  return out

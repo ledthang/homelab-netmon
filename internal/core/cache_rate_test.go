@@ -16,7 +16,7 @@ func TestNoRateAcrossFailedPoll(t *testing.T){
  if len(c.Snapshot()["interfaces"].Observation.Metrics)!=5{t.Fatal("rate crosses failure")}
  next=next.Add(time.Second)
  c.Update("interfaces",next,sample(next,4000,0,"64"),nil)
- if len(c.Snapshot()["interfaces"].Observation.Metrics)!=6{t.Fatal("rate did not recover")}
+ if len(c.Snapshot()["interfaces"].Observation.Metrics)!=7{t.Fatal("rate did not recover")}
 }
 func TestAmbiguousCounter32(t *testing.T){
  now:=time.Now()

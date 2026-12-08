@@ -22,3 +22,9 @@ jobs:
         - netmon_poe_current
         - netmon_poe_status
         - netmon_uptime
+        - netmon_interface_rx_utilization
+        - netmon_interface_tx_utilization
+        - netmon_interface_rx_errors_rate
+        - netmon_interface_tx_errors_rate
+        - netmon_interface_rx_discards_rate
+        - netmon_interface_tx_discards_rate

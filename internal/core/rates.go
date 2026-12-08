@@ -22,7 +22,7 @@ func DeriveRates(prev,cur model.Observation)model.Observation{
  for _,m:=range cur.Metrics{if v,ok:=number(m);ok{newMeta[interfaceKey(m)+"\x00"+m.Name]=v}}
  out:=cur;out.Metrics=append([]model.Metric(nil),cur.Metrics...)
  for _,m:=range cur.Metrics{
-  name:="";switch m.Name{case "interface_rx_bytes":name="interface_rx_rate";case "interface_tx_bytes":name="interface_tx_rate";default:continue}
+  name:="";octets:=false;switch m.Name{case "interface_rx_bytes":name="interface_rx_rate";octets=true;case "interface_tx_bytes":name="interface_tx_rate";octets=true;case "interface_rx_errors","interface_tx_errors","interface_rx_discards","interface_tx_discards":name=m.Name+"_rate";default:continue}
   if m.Kind!=model.Counter{continue}
   p,ok:=old[counterKey(m)];if !ok||p.Kind!=model.Counter{continue}
   a,aok:=number(p);b,bok:=number(m);if !aok||!bok{continue}
@@ -41,6 +41,9 @@ func DeriveRates(prev,cur model.Observation)model.Observation{
    if a>math.MaxUint32||b>math.MaxUint32||!known||speed==0{continue}
    // A full revolution must be impossible over the sample interval.
    if float64(speed)*dt/8>=4294967296{continue}
+   // For packet counters, use a conservative minimum of one byte per event.
+   // Do not infer wrap on error/discard counters: reset semantics are vendor dependent.
+   if !octets&&b<a{continue}
    if b>=a{delta=b-a}else{
     // Require unchanged, present discontinuity and link-change indicators;
     // even then a device that fails to report a reset cannot be distinguished.
@@ -50,10 +53,10 @@ func DeriveRates(prev,cur model.Observation)model.Observation{
    }
   default:continue
   }
-  rate:=float64(delta)*8/dt
-  if known&&speed>0&&rate>float64(speed)*1.05{continue}
+  rate:=float64(delta)/dt;unit:="packets_per_second"
+  if octets{rate*=8;unit="bits_per_second";if known&&speed>0&&rate>float64(speed)*1.05{continue}}
   labels:=map[string]string{"if_index":m.Labels["if_index"],"interface":m.Labels["interface"]}
-  out.Metrics=append(out.Metrics,model.Metric{Name:name,Unit:"bits_per_second",Kind:model.Gauge,Number:&rate,Labels:labels})
+  out.Metrics=append(out.Metrics,model.Metric{Name:name,Unit:unit,Kind:model.Gauge,Number:&rate,Labels:labels})
  }
  return out
 }

@@ -12,6 +12,12 @@ template:
         - netmon_interface_admin_status
         - netmon_interface_oper_status
         - netmon_interface_speed
+        - netmon_interface_rx_utilization
+        - netmon_interface_tx_utilization
+        - netmon_interface_rx_errors_rate
+        - netmon_interface_tx_errors_rate
+        - netmon_interface_rx_discards_rate
+        - netmon_interface_tx_discards_rate
       charts:
         - title: Interface Bandwidth
           context: interface_bandwidth
@@ -52,6 +58,51 @@ template:
               name: capacity
               options:
                 divisor: 1000000
+                float: true
+        - title: Interface Utilization
+          context: interface_utilization
+          units: '%'
+          algorithm: absolute
+          instances:
+            by_labels: [device, interface, if_index]
+          dimensions:
+            - selector: netmon_interface_rx_utilization
+              name: RX
+              options:
+                float: true
+            - selector: netmon_interface_tx_utilization
+              name: TX
+              options:
+                float: true
+        - title: Interface Errors
+          context: interface_errors
+          units: 'packets/s'
+          algorithm: absolute
+          instances:
+            by_labels: [device, interface, if_index]
+          dimensions:
+            - selector: netmon_interface_rx_errors_rate
+              name: RX
+              options:
+                float: true
+            - selector: netmon_interface_tx_errors_rate
+              name: TX
+              options:
+                float: true
+        - title: Interface Discards
+          context: interface_discards
+          units: 'packets/s'
+          algorithm: absolute
+          instances:
+            by_labels: [device, interface, if_index]
+          dimensions:
+            - selector: netmon_interface_rx_discards_rate
+              name: RX
+              options:
+                float: true
+            - selector: netmon_interface_tx_discards_rate
+              name: TX
+              options:
                 float: true
     - family: Resources
       metrics:

@@ -23,6 +23,7 @@ func (c *Cache) Update(group string, at time.Time, obs model.Observation, err er
  g.Healthy = err == nil
  if err != nil { g.Errors++ } else {
   if wasHealthy && g.Observation != nil { obs=DeriveRates(*g.Observation,obs) }
+  obs = DeriveUtilization(obs)
   g.LastSuccess = obs.CollectedAt
   g.Observation = &obs
  }
