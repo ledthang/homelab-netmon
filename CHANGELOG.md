@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.3.1 — MCP alarm visibility fix
+
+- Use the bare Netdata `?all` query flag rather than `?all=` so `list_alarms` and `network_health` include CLEAR alarms as documented.
+- Add a regression test for the exact request URL and mixed alarm states; retain filtering to Netmon alarms.
+- Update MCP server version. Existing installations of v0.3.0 can update the MCP modules and restart the MCP service without changing collector configuration or Netdata history.
+
 ## v0.3.0 — Suricata monitoring
 
 - Add a native adapter for Corelight Suricata Exporter v0.6.2 Prometheus text metrics over HTTP(S), with bounded parsing, no redirects and request timeouts.

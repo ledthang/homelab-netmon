@@ -1,4 +1,6 @@
 import unittest
+import json
+from io import BytesIO
 from unittest.mock import patch
 import netmon_mcp as m
 class TestBridge(unittest.TestCase):
@@ -14,6 +16,17 @@ class TestBridge(unittest.TestCase):
             self.assertEqual(m.call("dns_statistics",{"device":"dns"})["Device"],"dns")
             g.assert_called_once_with(m.BASE,"/api/v1/dns",{"device":"dns"})
         with self.assertRaises(ValueError): m.call("dns_statistics",{"device":"dns","url":"https://example.com"})
+    def test_all_alarms_bare_query(self):
+        fixture = {"alarms": {
+            "a": {"name": "netmon_sensor_test", "chart": "test", "status": "CLEAR", "value": 0},
+            "b": {"name": "netmon_other_test", "chart": "test2", "status": "WARNING", "value": 1},
+            "c": {"name": "unrelated", "status": "CLEAR"}
+        }}
+        with patch.object(m.OPENER, "open", return_value=BytesIO(json.dumps(fixture).encode())) as op:
+            result = m.call("list_alarms", {})
+            self.assertEqual(op.call_args.args[0].full_url, m.NETDATA + "/api/v1/alarms?all")
+            self.assertEqual([a["status"] for a in result], ["CLEAR", "WARNING"])
+            self.assertEqual(len(result), 2)
     def test_history_allowlist(self):
         with patch.object(m,"charts",return_value={}):
             with self.assertRaises(ValueError): m.call("chart_history",{"chart":"system.cpu"})

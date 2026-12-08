@@ -67,7 +67,8 @@ def charts():
     return {k:v for k,v in get(NETDATA,"/api/v1/charts")["charts"].items() if v.get("context","").startswith("prometheus.netmon.")}
 
 def alarms():
-    return [{"name":v.get("name"),"chart":v.get("chart"),"status":v.get("status"),"value":v.get("value")} for v in get(NETDATA,"/api/v1/alarms",{"all":""})["alarms"].values() if v.get("name","").startswith("netmon_")]
+    # Netdata treats the bare ?all flag differently from ?all= or ?all=1.
+    return [{"name":v.get("name"),"chart":v.get("chart"),"status":v.get("status"),"value":v.get("value")} for v in get(NETDATA,"/api/v1/alarms?all")["alarms"].values() if v.get("name","").startswith("netmon_")]
 
 def call(name, args):
     validate(name,args)
@@ -121,7 +122,7 @@ def response(req):
     result=None
     if method=="initialize":
         version=params.get("protocolVersion")
-        result={"protocolVersion":version if isinstance(version,str) and version in VERSIONS else "2025-03-26","capabilities":{"tools":{}},"serverInfo":{"name":"homelab-netmon","version":"0.2.0"}}
+        result={"protocolVersion":version if isinstance(version,str) and version in VERSIONS else "2025-03-26","capabilities":{"tools":{}},"serverInfo":{"name":"homelab-netmon","version":"0.3.1"}}
     elif method=="ping":
         result={}
     elif method=="tools/list":
