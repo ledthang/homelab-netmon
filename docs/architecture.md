@@ -21,6 +21,10 @@ AdGuard Home nodes use native read-only HTTPS requests. Logical clusters consume
 
 Sensitive bounded DNS rankings live in adapter detail attached to observations, excluded from generic JSON snapshots, SQLite and Prometheus labels. A dedicated read-only endpoint exposes fresh detail to authorized consumers. See [AdGuard Home](adguardhome.md) for truncation and identity limitations.
 
+## Suricata sensor collection
+
+The Suricata adapter consumes a bounded allowlist of Prometheus text metrics from the upstream Corelight exporter. It does not access the command socket directly. Rate baselines are cleared after failed collection; uptime, interval, counter and series-membership guards suppress invalid deltas. Aggregate and worker measurements are separate. See [Suricata](suricata.md) for capture-mode semantics and limitations.
+
 ## Public repository boundary
 
 Use documentation addresses and synthetic fixtures only. Never commit actual inventory, capture files, credentials, MAC addresses, private topology, or notification destinations. A gitignore is only a convenience, not a security boundary. No device-specific configuration is compiled into the application.

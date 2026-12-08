@@ -4,11 +4,11 @@
 [![Release](https://img.shields.io/github/v/release/ledthang/homelab-netmon)](https://github.com/ledthang/homelab-netmon/releases)
 ![Go](https://img.shields.io/badge/Go-1.22%2B-00ADD8)
 
-A lightweight, read-only network infrastructure monitor for homelabs. Collect SNMP, vendor HTTP and DNS telemetry in one native Go process, visualize it in Netdata, and give AI agents restricted access through MCP. No Docker or Prometheus server required.
+A lightweight, read-only network infrastructure monitor for homelabs. Collect SNMP, vendor HTTP, DNS and IDS telemetry in one native Go process, visualize it in Netdata, and give AI agents restricted access through MCP. No Docker or Prometheus server required.
 
-## What's new in v0.2.0
+## What's new in v0.3.0
 
-Native [AdGuard Home monitoring](docs/adguardhome.md) adds per-node and cluster DNS statistics, cached event-driven aggregation, window-average query rates, Netdata charts and coverage alarms, and a dedicated DNS statistics MCP tool. No additional exporter is required. DNS rankings stay in memory and out of metric labels.
+[Suricata monitoring](docs/suricata.md) consumes the upstream Corelight exporter for sensor health, capture throughput and loss, detection rates, flow creation, protocol flows, memory and ruleset telemetry. Guarded rate calculations, worker charts and optional alarms are included. Existing [AdGuard Home monitoring](docs/adguardhome.md) supports native DNS collection and cached cluster aggregation.
 
 ## Features
 
@@ -29,6 +29,7 @@ Native [AdGuard Home monitoring](docs/adguardhome.md) adds per-node and cluster 
 | cisco | SNMP v2c | Generic + CPU/PoE budget; optional memory, temperature and per-port PSE |
 | aruba | SNMP v2c | Generic + optional radio clients, utilization, noise floor and state |
 | adguardhome | HTTPS JSON | DNS statistics and cached multi-node aggregation ([configuration guide](docs/adguardhome.md)) |
+| suricata | HTTP(S) Prometheus text | Sensor health, capture, detection and flow statistics ([guide](docs/suricata.md)) |
 | se109p | HTTP JSON | External collector: [SE109P Pro Exporter](https://github.com/ledthang/se109p-pro-exporter) |
 
 Install and configure [SE109P Pro Exporter](https://github.com/ledthang/se109p-pro-exporter) separately for Mercury switches. Netmon consumes its snapshot API. See [adapter configuration](docs/configuration.md) and [optional enrichment](docs/vendor-enrichment.md).
@@ -41,6 +42,8 @@ flowchart LR
     AGH[AdGuard Home nodes] --> N
     S[SE109P switch] --> E[SE109P exporter]
     E --> N
+    IDS[Suricata] --> CE[Corelight exporter]
+    CE --> N
     N --> H[(Optional SQLite)]
     N -->|metrics| D[Netdata]
     D --> A[Notifications]
@@ -100,6 +103,8 @@ Keep upstream APIs private. If a reverse proxy runs on a separate host, bind onl
 
 ## Validation and limitations
 
+Suricata adapter has automated parser, rate and HTTP tests. End-to-end dashboard and alarm acceptance is not yet verified. See the [Suricata guide](docs/suricata.md) for supported exporter metrics and omissions.
+
 AdGuard Home v1.0.0 compatibility, cluster aggregation, Netdata chart integration and read-only MCP calls have been validated. Live degraded/recovery notification transitions and DNS-specific SQLite history have not been independently validated.
 
 SNMP and vendor HTTP collection, packet-rate charts, wireless noise floor, environmental telemetry and read-only MCP integration have been validated. ARM64 is cross-compiled, not hardware validated.
@@ -123,6 +128,3 @@ python3 -m unittest discover -s integrations/mcp -v
 
 Use Conventional Commits. Main-branch builds are prereleases by default. An explicit change to VERSION on main or a version tag requests a stable release after tests. Stable tags are never overwritten. See [discovery notes](docs/discovery.md) and [architecture](docs/architecture.md).
 
-## Suricata (development)
-
-See [Suricata monitoring](docs/suricata.md) for upstream exporter integration, metric semantics, configuration and security boundaries.

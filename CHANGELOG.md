@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.3.0 — Suricata monitoring
+
+- Add a native adapter for Corelight Suricata Exporter v0.6.2 Prometheus text metrics over HTTP(S), with bounded parsing, no redirects and request timeouts.
+- Add sensor uptime, capture and decoder rates, weighted AF_PACKET drop ratios, worker rates, detection and protocol flow rates, ruleset gauges and global memory statistics.
+- Guard rates against observed restarts, invalid intervals, counter decreases and series membership changes. Failed collections reset the baseline.
+- Add Netdata selectors, chart profiles and optional capture loss, rules failed and alert overflow alarms; selected unlabeled gauges support optional SQLite history.
+- Reuse existing read-only MCP snapshot, health and history tools; no new exporter or incident ingestion service.
+- Automated adapter tests and build passed. End-to-end dashboard, alarm and MCP acceptance remain pending. Active flow gauges, application transactions/parser errors and non-AF_PACKET drop ratios are excluded.
+- Upgrade the binary and matching Netdata profile, selectors and optional alarms. Preserve local configuration and credentials. See [Suricata guide](docs/suricata.md).
+
 ## v0.2.0 — AdGuard Home monitoring
 
 ### Added

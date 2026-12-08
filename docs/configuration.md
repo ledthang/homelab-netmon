@@ -43,6 +43,6 @@ curl -G http://127.0.0.1:9877/api/v1/history \
 
 Hours must be within retention, bucket seconds 1–86400, with at most approximately 2000 requested buckets. Results aggregate minimum, maximum, average and count. Duplicate source timestamps are ignored. Retention is not a disk quota; physical downsampling is not implemented.
 
-## Suricata (development)
+## Suricata
 
 Use `Adapter: suricata`, `Endpoint` (full Corelight exporter metrics URL) and optional `CaptureMode: af_packet` to enable AF_PACKET drop ratios. See [Suricata](suricata.md). No additional credentials are required by the adapter; restrict the exporter using network ACLs or a private HTTPS endpoint.

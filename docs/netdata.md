@@ -30,3 +30,7 @@ Allow at least two successful interface collection cycles before checking derive
 ## DNS monitoring (v0.2.0)
 
 Merge the new DNS selectors and update the profile together. DNS totals and average QPS describe the configured statistics window; do not sum logical cluster and member series or differentiate rolling totals. The optional `netmon_dns_cluster_degraded` template evaluates sustained incomplete coverage. A CLEAR state confirms registration, not live failure/recovery delivery. See [DNS semantics](adguardhome.md).
+
+## Suricata monitoring
+
+Merge Suricata selectors and install the matching profile. Rates are already normalized gauges; do not differentiate them again. Worker and aggregate charts overlap and must not be summed. Optional alarms cover capture loss, rules failed and queue overflow. Tune thresholds to the local workload. See [Suricata](suricata.md).
