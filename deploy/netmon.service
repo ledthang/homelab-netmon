@@ -1,0 +1,27 @@
+[Unit]
+Description=Homelab Netmon
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=netmon
+Group=netmon
+ExecStart=/usr/local/bin/netmon -config /etc/netmon/config.json
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
