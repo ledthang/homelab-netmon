@@ -4,9 +4,9 @@
 
 Lightweight, modular network monitoring with extensible device adapters and SNMP telemetry. Includes derived interface traffic rates and optional SQLite history; optional Netdata visualization via /metrics. Optional Netdata health templates provide alerting.
 
-## Development status
+## Release status
 
-Early development builds are available for Linux amd64 and arm64. Core adapters and Netdata history have been live tested on one deployment; optional vendor enrichment and alarms require per-device validation.
+The initial v0.1.0 feature scope has passed live acceptance on one Linux amd64 deployment. Builds are provided for Linux amd64 and arm64; arm64 is cross-compiled, not hardware validated. Device and firmware-specific capabilities may differ.
 
 | Adapter | Transport | Current implementation |
 |---|---|---|
@@ -14,11 +14,11 @@ Early development builds are available for Linux amd64 and arm64. Core adapters 
 | mikrotik | SNMP v2c | Generic + HOST-RESOURCES-MIB CPU and storage; optional DHCP and IP pool usage |
 | cisco | SNMP v2c | Generic + CPU and PSE power budget/consumption; optional memory, temperature and per-port PSE |
 | aruba | SNMP v2c | Generic interfaces; optional radio clients, utilization, noise and state |
-| se109p | HTTP JSON | Ports, PoE, raw packet counters, VLAN/PVID |
+| se109p | HTTP JSON | Ports, PoE, raw counters and guarded packet rates, VLAN/PVID |
 
 The Mercury adapter consumes [se109p-pro-exporter v0.1.0](https://github.com/ledthang/se109p-pro-exporter/releases/tag/v0.1.0) without duplicating switch authentication or HTTP crawling.
 
-## Test a development build
+## Quick start
 
 Download the architecture-specific netmon binary, SHA256SUMS and deploy.tar.gz from the same [release](https://github.com/ledthang/homelab-netmon/releases) into a fresh directory. Verify assets before installing or running.
 
@@ -101,4 +101,4 @@ Use the [read-only Streamable HTTP MCP service](integrations/mcp/README.md) behi
 
 ## Release acceptance
 
-Live deployment evidence (2026-12-08): four device adapters and 20 collection groups healthy, Cisco thermal WARNING observed through MCP, HTTPS Hermes discovery reported six tools. SNMP packet-rate extension live validated on three adapters (176 series, 88 Netdata charts). Discord delivery reported working by operator; recovery transition not separately evidenced. Aruba positive-magnitude noise floor confirmed by SNMP walk; normalization fix requires live metric/chart validation. SE109P guarded best-effort packet rates use independent basic/detail timestamps, reject observed resets and do not infer wraps; live chart validation remains pending. Counter width and unreported reset semantics remain unknown. Aruba noise floor normalization and both charts live validated. Development builds remain prereleases until these limitations are reviewed and documented.
+Live deployment evidence (2026-12-08): four device adapters and 20 collection groups healthy; Cisco thermal WARNING observed through MCP; HTTPS Hermes discovered six read-only tools. SNMP packet rates validated on three adapters (176 series at one snapshot, 88 Netdata charts). Aruba noise floor normalized from positive magnitude and both radio charts validated. Mercury packet rates validated (144 series, 72 charts across six active ports). Discord delivery reported working by the operator; recovery transitions were not separately evidenced. Mercury counter width and unreported reset semantics remain unknown; rates are best-effort and no wrap is inferred. See [release notes](CHANGELOG.md).

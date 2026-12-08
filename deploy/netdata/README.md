@@ -1,6 +1,6 @@
 # Netdata dashboard
 
-The Netmon profile targets Netdata v2.13.0. The bandwidth chart structure and dedicated lightweight Agent configuration were validated on a live Linux deployment. The expanded chart profile still requires live validation.
+The Netmon profile targets Netdata v2.13.0. The bandwidth chart structure and dedicated lightweight Agent configuration were validated on a live Linux deployment. The expanded profile was live validated on one deployment, including SNMP and SE109P packet charts and Aruba noise floor.
 
 Install only the custom profile into an existing Agent:
 
@@ -33,7 +33,7 @@ Utilization is calculated independently for RX and TX using the link capacity re
 
 ## Optional alarms
 
-Install health.d/netmon.conf to /etc/netdata/health.d/netmon.conf after updating the job selector and chart profile. Restart the Agent and inspect /api/v1/alarms?all. Device readiness alerts exclude optional failures; interface utilization alerts are separate RX and TX sustained averages with hysteresis. Logical interfaces may have nominal capacity; tune or disable inappropriate alerts. These are opt-in templates, not validated live yet. Notifications and recovery delivery are managed by Netdata, not by Netmon; configure recipients and test them separately. No Discord credentials are included. Missing data is not treated as zero. A complete exporter outage also needs Agent/job availability monitoring; device readiness alone cannot detect a vanished series.
+Install health.d/netmon.conf to /etc/netdata/health.d/netmon.conf after updating the job selector and chart profile. Restart the Agent and inspect /api/v1/alarms?all. Device readiness alerts exclude optional failures; interface utilization alerts are separate RX and TX sustained averages with hysteresis. Logical interfaces may have nominal capacity; tune or disable inappropriate alerts. These are opt-in templates; availability/utilization evaluation and a Cisco thermal WARNING were observed on one live deployment. Discord delivery was reported working; recovery transitions require separate verification. Notifications and recovery delivery are managed by Netdata, not by Netmon; configure recipients and test them separately. No Discord credentials are included. Missing data is not treated as zero. A complete exporter outage also needs Agent/job availability monitoring; device readiness alone cannot detect a vanished series.
 
 ### Troubleshooting: charts exist but custom alarms are missing
 
