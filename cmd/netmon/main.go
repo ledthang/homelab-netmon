@@ -50,7 +50,7 @@ func main(){
  p:=flag.String("config","config.json","configuration file");v:=flag.Bool("version",false,"print version");flag.Parse();if *v{fmt.Println(version);return}
  cfg,e:=load(*p);if e!=nil{log.Fatal(e)};states:=map[string]state{}
  for _,d:=range cfg.Devices{if d.ID==""{log.Fatal("device ID required")};if _,ok:=states[d.ID];ok{log.Fatal("duplicate device ID")};a,e:=open(d);if e!=nil{log.Fatal(e)};states[d.ID]=state{d.Adapter,&core.Cache{},a}}
- triggers:=map[string]chan struct{};memberTriggers:=map[string][]chan struct{};
+ triggers:=map[string]chan struct{}{};memberTriggers:=map[string][]chan struct{};
  if len(cfg.Clusters)>16{log.Fatal("too many clusters")}
  for _,c:=range cfg.Clusters{
   if c.ID==""||len(c.Members)==0{log.Fatal("cluster ID and members required")};if _,ok:=states[c.ID];ok{log.Fatal("duplicate cluster ID")}
