@@ -4,7 +4,11 @@
 [![Release](https://img.shields.io/github/v/release/ledthang/homelab-netmon)](https://github.com/ledthang/homelab-netmon/releases)
 ![Go](https://img.shields.io/badge/Go-1.22%2B-00ADD8)
 
-A lightweight, read-only network infrastructure monitor for homelabs. Collect SNMP and vendor HTTP telemetry in one native Go process, visualize it in Netdata, and give AI agents restricted access through MCP. No Docker or Prometheus server required.
+A lightweight, read-only network infrastructure monitor for homelabs. Collect SNMP, vendor HTTP and DNS telemetry in one native Go process, visualize it in Netdata, and give AI agents restricted access through MCP. No Docker or Prometheus server required.
+
+## What's new in v0.2.0
+
+Native [AdGuard Home monitoring](docs/adguardhome.md) adds per-node and cluster DNS statistics, cached event-driven aggregation, window-average query rates, Netdata charts and coverage alarms, and a dedicated DNS statistics MCP tool. No additional exporter is required. DNS rankings stay in memory and out of metric labels.
 
 ## Features
 
@@ -66,7 +70,7 @@ sudo bash deploy/install.sh ./netmon-linux-amd64
 sudoedit /etc/netmon/config.json
 ```
 
-Use [example configuration](configs/example.json) as a template; replace documentation addresses, remove unused devices and set the local community-file paths. Create the referenced SNMP community files locally, owned by root:netmon with mode 0640. For a foreground test, stop any running Netmon service first and use a writable history path or disable SQLite.
+Use [example configuration](configs/example.json) as a template; for DNS nodes see the separate [AdGuard Home example](configs/adguardhome.example.json) and merge only the needed entries; replace documentation addresses, remove unused devices and set the local community-file paths. Create the referenced SNMP community files locally, owned by root:netmon with mode 0640. For a foreground test, stop any running Netmon service first and use a writable history path or disable SQLite.
 
 ```sh
 sudo systemctl enable --now netmon
@@ -83,7 +87,7 @@ See [configuration reference](docs/configuration.md) for fields, defaults, endpo
 
 | Endpoint | Default | Purpose |
 |---|---|---|
-| Netmon HTTP | 127.0.0.1:9877 | Snapshot, health, history and metrics |
+| Netmon HTTP | 127.0.0.1:9877 | Snapshot, DNS detail, health, history and metrics |
 | Netdata | 19999 | Optional dashboards, history and alerts |
 | MCP HTTP | 127.0.0.1:9878/mcp | Authenticated agent tools |
 
@@ -96,13 +100,15 @@ Keep upstream APIs private. If a reverse proxy runs on a separate host, bind onl
 
 ## Validation and limitations
 
+The v0.2.0 DNS scope was live tested on Linux amd64 with two AdGuard Home v1.0.0 nodes, a logical cluster, 32 DNS charts, a registered CLEAR coverage alarm, and all seven MCP tools discovered over HTTPS. Three DNS detail calls and existing network health/chart history calls succeeded. Netdata was the sole history store; SQLite was intentionally disabled during this acceptance. Cluster partial coverage has unit-test coverage, but live degraded/recovery notification transitions were not exercised.
+
 The initial release scope was live tested on one Linux amd64 deployment: four vendor adapters, 20 collection groups, Netdata history and dashboards, SNMP packet rates, Aruba noise floor, Mercury packet rates, Cisco thermal warning and six-tool HTTPS MCP discovery. Discord delivery was reported working; recovery transitions were not independently verified. ARM64 is cross-compiled, not hardware validated.
 
 Vendor-derived rates are best-effort; see [rate limitations](docs/architecture.md). Missing samples are not zero. SNMPv3, standalone alert delivery and SQLite hard quotas are not implemented. See [changelog](CHANGELOG.md) for release notes.
 
 ## Security
 
-Only monitor devices you administer. SNMP v2c is unencrypted. Use restricted management networks, least privilege, protected credential files and trusted TLS certificates. MCP is read-only but exposes sensitive telemetry; restrict it to authorized clients. Never commit real inventories, raw captures, tokens or webhook URLs.
+Only monitor devices you administer. SNMP v2c is unencrypted. Use restricted management networks, least privilege, protected credential files and trusted TLS certificates. MCP is read-only but exposes sensitive telemetry, including DNS client identifiers and domains; restrict it to authorized clients. Never commit real inventories, raw captures, tokens or webhook URLs.
 
 ## Development
 

@@ -26,3 +26,7 @@ curl -fsS http://127.0.0.1:19999/api/v1/charts | jq '[.charts | to_entries[] | s
 ```
 
 Allow at least two successful interface collection cycles before checking derived traffic rates. Missing or failed samples are not zero. Generic collector dimensions and chart grouping should be confirmed on the installed version before authoring alarms or profiles. No Agent installation is performed by Netmon.
+
+## DNS monitoring (v0.2.0)
+
+Merge the new DNS selectors and update the profile together. DNS totals and average QPS describe the configured statistics window; do not sum logical cluster and member series or differentiate rolling totals. The optional `netmon_dns_cluster_degraded` template evaluates sustained incomplete coverage. A CLEAR state confirms registration, not live failure/recovery delivery. With two nodes and one cluster, 32 DNS charts were observed in live acceptance. See [DNS semantics](adguardhome.md).

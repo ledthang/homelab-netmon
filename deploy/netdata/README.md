@@ -68,3 +68,7 @@ runuser -u netdata -- /usr/libexec/netdata/plugins.d/alarm-notify.sh test sysadm
 ```
 
 Confirm warning, critical and clear/recovery messages in Discord. This tests delivery, not actual threshold transitions; validate those separately with a controlled test chart or a naturally recovering alarm. Never disconnect production network devices for testing. See https://learn.netdata.cloud/docs/alerts-and-notifications/notifications/agent-dispatched-notifications/discord (or the Discord integration in Netdata documentation).
+
+## DNS upgrade (v0.2.0)
+
+Merge DNS selectors into the existing Netmon job, update the custom profile and review the optional health template before installing it. Preserve unrelated jobs and local alarm customization. The cluster degraded alarm uses sustained incomplete coverage; a CLEAR registration was live observed, but warning and recovery delivery were not exercised. DNS average QPS is a window average, not an instantaneous rate. See [AdGuard Home configuration](../../docs/adguardhome.md).

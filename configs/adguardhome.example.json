@@ -1,0 +1,32 @@
+{
+  "Listen": "127.0.0.1:9877",
+  "DisableHistory": true,
+  "Devices": [
+    {
+      "ID": "dns1",
+      "Adapter": "adguardhome",
+      "Endpoint": "https://dns1.example.net",
+      "Username": "monitor",
+      "PasswordFile": "/etc/netmon/dns1.password",
+      "WindowHours": 24
+    },
+    {
+      "ID": "dns2",
+      "Adapter": "adguardhome",
+      "Endpoint": "https://dns2.example.net",
+      "Username": "monitor",
+      "PasswordFile": "/etc/netmon/dns2.password",
+      "WindowHours": 24
+    }
+  ],
+  "Clusters": [
+    {
+      "ID": "dns",
+      "Members": [
+        "dns1",
+        "dns2"
+      ],
+      "WindowHours": 24
+    }
+  ]
+}
