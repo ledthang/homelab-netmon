@@ -54,6 +54,27 @@ class TestBridge(unittest.TestCase):
         with patch.object(m, "context_bundle", return_value={"groups":[]}) as bundle:
             self.assertEqual(m.call("operational_context", {"device":"sensor"}), {"groups":[]})
             bundle.assert_called_once_with("sensor")
+    def test_context_history(self):
+        import time
+        now = int(time.time())
+        chart = {"context":"prometheus.netmon.test","units":"state"}
+        data = {"labels":["time","value"],"data":[[now-10,None],[now-20,0]]}
+        with patch.object(m,"charts",return_value={"a":chart,"b":chart}), patch.object(m,"get",side_effect=[data,OSError("offline")]) as g:
+            result = m.historical_context(["a","b"],60,10)
+            self.assertFalse(result["complete"])
+            self.assertEqual(result["charts"][0]["data"],[[now-20,0],[now-10,None]])
+            self.assertEqual(result["charts"][0]["populated_rows"],1)
+            self.assertEqual(result["charts"][1]["status"],"unavailable")
+            self.assertEqual(g.call_args_list[0].args[2]["after"],g.call_args_list[1].args[2]["after"])
+            self.assertEqual(g.call_args_list[0].args[2]["before"],g.call_args_list[1].args[2]["before"])
+        with patch.object(m,"charts",return_value={}):
+            with self.assertRaises(ValueError): m.historical_context(["unknown"])
+        for args in ({"charts":[]},{"charts":["a","a"]},{"charts":["a"]*5},{"charts":[1]},{"charts":["a"],"points":121},{"seconds":60}):
+            with self.assertRaises(ValueError): m.call("operational_context",args)
+    def test_context_history_dispatch(self):
+        with patch.object(m,"context_bundle",return_value={"groups":[]}), patch.object(m,"historical_context",return_value={"complete":True}) as h:
+            self.assertTrue(m.call("operational_context",{"charts":["a"],"seconds":60,"points":10})["history"]["complete"])
+            h.assert_called_once_with(["a"],60,10)
     def test_history_allowlist(self):
         with patch.object(m,"charts",return_value={}):
             with self.assertRaises(ValueError): m.call("chart_history",{"chart":"system.cpu"})
