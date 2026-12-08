@@ -34,3 +34,14 @@ Utilization is calculated independently for RX and TX using the link capacity re
 ## Optional alarms
 
 Install health.d/netmon.conf to /etc/netdata/health.d/netmon.conf after updating the job selector and chart profile. Restart the Agent and inspect /api/v1/alarms?all. Device readiness alerts exclude optional failures; interface utilization alerts are separate RX and TX sustained averages with hysteresis. Logical interfaces may have nominal capacity; tune or disable inappropriate alerts. These are opt-in templates, not validated live yet. Notifications and recovery delivery are managed by Netdata, not by Netmon; configure recipients and test them separately. No Discord credentials are included. Missing data is not treated as zero. A complete exporter outage also needs Agent/job availability monitoring; device readiness alone cannot detect a vanished series.
+
+### Troubleshooting: charts exist but custom alarms are missing
+
+Check the complete directory path and test readability as the Netdata service account:
+
+```sh
+namei -l /etc/netdata/health.d/netmon.conf
+runuser -u netdata -- test -r /etc/netdata/health.d/netmon.conf
+```
+
+On a native installation where /etc/netdata is root:root mode 0700, the daemon cannot traverse the directory after dropping privileges. If the service account is netdata and the configuration directory is dedicated to Netdata, review its contents for sensitive files, then grant the service group access with `chgrp netdata /etc/netdata` and `chmod 750 /etc/netdata`. Do not apply recursive permission changes. Ensure health.d is traversable and the alarm file readable. Reload with `netdatacli reload-health`, then inspect `/api/v1/alarms?all` after evaluation. A CLEAR status validates registration/evaluation, not notification delivery or failure/recovery transitions.
