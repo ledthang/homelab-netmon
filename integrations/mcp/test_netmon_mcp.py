@@ -7,7 +7,7 @@ class TestBridge(unittest.TestCase):
     def test_initialize(self):
         r=m.response({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26"}})
         self.assertEqual(r["result"]["protocolVersion"],"2025-03-26")
-        self.assertEqual(r["result"]["serverInfo"]["version"],"0.4.0")
+        self.assertEqual(r["result"]["serverInfo"]["version"],"0.4.1")
     def test_tools(self):
         r=m.response({"jsonrpc":"2.0","id":2,"method":"tools/list"})
         self.assertEqual(len(r["result"]["tools"]),8)

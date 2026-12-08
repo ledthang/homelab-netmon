@@ -35,7 +35,7 @@ Store the token in the client's protected configuration. Do not disable TLS veri
 
 ## Upgrade
 
-Replace both Python modules from the same verified release and restart `netmon-mcp`. Preserve `/etc/netmon-mcp/http.env` and the existing token. Rediscover tools and call `dns_statistics` with a configured DNS device ID.
+For v0.4.1, upgrade the collector binary and both Python modules from the same verified release. Restart the collector, allow initial polling to complete, and restart `netmon-mcp`. Preserve `/etc/netmon-mcp/http.env` and the existing token. Rediscover tools and call `dns_statistics` with a configured DNS device ID.
 
 ## Smoke test
 

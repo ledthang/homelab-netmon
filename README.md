@@ -6,9 +6,9 @@
 
 A lightweight, read-only network infrastructure monitor for homelabs. Collect SNMP, vendor HTTP, DNS and IDS telemetry in one native Go process, visualize it in Netdata, and give AI agents restricted access through MCP. No Docker or Prometheus server required.
 
-## What's new in v0.4.0
+## What's new in v0.4.1
 
-The read-only MCP `operational_context` tool combines freshness-bounded device groups, selected operational gauges, active Netmon alarms and optional Netdata history from up to four exact Netmon chart IDs. It preserves source timestamps and null samples; it does not infer incidents or causality. See [operational context](docs/correlation.md).
+The read-only MCP `operational_context` tool combines freshness-bounded device groups, selected operational gauges, active Netmon alarms and optional Netdata history from up to four exact Netmon chart IDs. Freshness limits now derive from collector group intervals. History requests use unaligned time windows and report populated, null and partial row counts separately from retrieval completeness. The tool preserves source timestamps and null samples; it does not infer incidents or causality. See [operational context](docs/correlation.md).
 
 [Suricata monitoring](docs/suricata.md) consumes the upstream Corelight exporter for sensor health, capture throughput and loss, detection rates, flow creation, protocol flows, memory and ruleset telemetry. Guarded rate calculations, worker charts and optional alarms are included. Existing [AdGuard Home monitoring](docs/adguardhome.md) supports native DNS collection and cached cluster aggregation.
 
@@ -84,7 +84,7 @@ journalctl -u netmon -n 30 --no-pager
 curl -fsS http://127.0.0.1:9877/healthz
 ```
 
-Allow time for initial polling and at least two distinct successful samples for derived rates. Upgrade by verifying new artifacts, backing up local configuration and binary, rerunning the installer and restarting Netmon. The installer preserves configuration; uninstall retains configuration and credentials.
+Allow time for initial polling and at least two distinct successful samples for derived rates. A successful systemd start does not guarantee HTTP readiness; retry the health endpoint with a bounded timeout before evaluating the upgrade. Upgrade by verifying new artifacts, backing up local configuration and binary, rerunning the installer and restarting Netmon. The installer preserves configuration; uninstall retains configuration and credentials. For v0.4.1, upgrade both the collector binary and MCP modules from the same verified release.
 
 ## Configuration and API
 
@@ -105,7 +105,7 @@ Keep upstream APIs private. If a reverse proxy runs on a separate host, bind onl
 
 ## Validation and limitations
 
-Suricata adapter has automated parser, rate and HTTP tests. MCP discovery and tool validation are covered by CI; live historical acceptance for `operational_context` remains pending on the v0.4.0 deployment. See the [Suricata guide](docs/suricata.md) for supported exporter metrics and omissions.
+Suricata adapter has automated parser, rate and HTTP tests. MCP discovery, freshness boundaries, historical timestamp validation and null handling are covered by automated tests. Verify operational context and history retrieval against the local Netdata installation after upgrades. See the [Suricata guide](docs/suricata.md) for supported exporter metrics and omissions.
 
 AdGuard Home v1.0.0 compatibility, cluster aggregation, Netdata chart integration and read-only MCP calls have been validated. Live degraded/recovery notification transitions and DNS-specific SQLite history have not been independently validated.
 

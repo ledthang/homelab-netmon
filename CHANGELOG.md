@@ -1,12 +1,21 @@
 # Changelog
 
+## v0.4.1 — operational context integrity
+
+- Request unaligned Netdata history to keep returned timestamps within the requested absolute window; validate exclusive start and inclusive end boundaries.
+- Expose collector group intervals in snapshot responses and derive MCP freshness limits from the declared collection cadence. Retain conservative legacy fallback for older collectors; invalid or missing interval metadata fails closed.
+- Report freshness policy, reason and limits, and expand the operational gauge allowlist for supported infrastructure telemetry.
+- Distinguish retrieval completeness from sample coverage using per-chart row counts, populated/null/partial counts, populated row ratios and bounded failure reasons. Preserve missing data and numeric zeros without interpolation or zero filling.
+- Add regression tests for freshness boundaries, timestamp gaps, empty history, malformed responses, JSON-RPC dispatch and history metadata.
+- Upgrade both the collector binary and MCP modules from the same verified release. Preserve configuration and credentials; allow initial polling to complete before evaluating readiness.
+
 ## v0.4.0 — bounded operational context
 
 - Add the eighth read-only MCP tool, `operational_context`, for cross-source infrastructure, DNS and Suricata situational awareness.
 - Include collection timestamps, age, health, freshness and allowlisted gauges; stale or unhealthy observations do not contribute metric values. Include active Netmon alarms while preserving unavailable alarm data as null.
 - Add optional historical evidence for 1–4 exact Netmon chart IDs over a shared absolute time window (60 seconds to 24 hours, 2–120 points). Preserve per-chart timestamps and null samples; do not interpolate, zero-fill, or infer causality.
 - Keep the tool stateless and on-demand. No new background jobs, persistent incident state, notifications, raw DNS rankings or packet payloads.
-- CI validates eight-tool discovery, input bounds, freshness handling and historical response semantics. Live historical acceptance must be completed against the upgraded v0.4.0 deployment.
+- CI validates eight-tool discovery, input bounds, freshness handling and historical response semantics. See v0.4.1 for subsequent history alignment and freshness fixes.
 ## v0.3.1 — MCP alarm visibility fix
 
 - Use the bare Netdata `?all` query flag rather than `?all=` so `list_alarms` and `network_health` include CLEAR alarms as documented.
