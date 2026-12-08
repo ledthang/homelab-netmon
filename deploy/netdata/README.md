@@ -45,3 +45,7 @@ runuser -u netdata -- test -r /etc/netdata/health.d/netmon.conf
 ```
 
 On a native installation where /etc/netdata is root:root mode 0700, the daemon cannot traverse the directory after dropping privileges. If the service account is netdata and the configuration directory is dedicated to Netdata, review its contents for sensitive files, then grant the service group access with `chgrp netdata /etc/netdata` and `chmod 750 /etc/netdata`. Do not apply recursive permission changes. Ensure health.d is traversable and the alarm file readable. Reload with `netdatacli reload-health`, then inspect `/api/v1/alarms?all` after evaluation. A CLEAR status validates registration/evaluation, not notification delivery or failure/recovery transitions.
+
+## Packet rate coverage
+
+SNMP interfaces expose separate RX/TX unicast, multicast and broadcast packets/s when supported. HC counters are preferred; legacy Counter32 rates are conservative and unavailable when wrap/reset ambiguity cannot be excluded. SE109P raw packet counts remain unconverted until counter width and reset behavior are verified. No total packet rate is fabricated from incomplete categories.

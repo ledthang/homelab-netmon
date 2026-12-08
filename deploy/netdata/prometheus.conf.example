@@ -46,3 +46,9 @@ jobs:
         - netmon_dhcp_leases
         - netmon_ip_pool_used
         - netmon_device_up
+        - netmon_interface_rx_unicast_packets_rate
+        - netmon_interface_tx_unicast_packets_rate
+        - netmon_interface_rx_multicast_packets_rate
+        - netmon_interface_tx_multicast_packets_rate
+        - netmon_interface_rx_broadcast_packets_rate
+        - netmon_interface_tx_broadcast_packets_rate

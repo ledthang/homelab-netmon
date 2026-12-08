@@ -54,6 +54,10 @@ func Interfaces(base,ext []gosnmp.SnmpPDU)[]model.Metric{
   for _,v:=range []struct{hc,legacy,name string}{{"6","10","interface_rx_bytes"},{"10","16","interface_tx_bytes"},{"7","11","interface_rx_unicast_packets"},{"11","17","interface_tx_unicast_packets"}}{
    p:=x[id][v.hc];if p.Type!=gosnmp.Counter64{p=row[v.legacy]};if p.Type==gosnmp.Counter32||p.Type==gosnmp.Counter64{l:=map[string]string{"if_index":id,"interface":name,"counter_bits":"32"};if p.Type==gosnmp.Counter64{l["counter_bits"]="64"};if n,ok:=Uint(p);ok{out=append(out,IntMetric(v.name,"",model.Counter,n,l))}}
   }
+  // IF-MIB HC multicast/broadcast counters; legacy ifXTable counters are Counter32.
+  for _,v:=range []struct{hc,legacy,name string}{{"8","2","interface_rx_multicast_packets"},{"9","3","interface_rx_broadcast_packets"},{"12","4","interface_tx_multicast_packets"},{"13","5","interface_tx_broadcast_packets"}}{
+   p:=x[id][v.hc];if p.Type!=gosnmp.Counter64{p=x[id][v.legacy]};if p.Type!=gosnmp.Counter32&&p.Type!=gosnmp.Counter64{continue};bits:="32";if p.Type==gosnmp.Counter64{bits="64"};if n,ok:=Uint(p);ok{out=append(out,IntMetric(v.name,"packets",model.Counter,n,map[string]string{"if_index":id,"interface":name,"counter_bits":bits}))}
+  }
   for col,n:=range map[string]string{"13":"interface_rx_discards","14":"interface_rx_errors","19":"interface_tx_discards","20":"interface_tx_errors"}{p:=row[col];if p.Type==gosnmp.Counter32{if v,ok:=Uint(p);ok{l:=map[string]string{"if_index":id,"interface":name,"counter_bits":"32"};out=append(out,IntMetric(n,"packets",model.Counter,v,l))}}}
   add("interface_counter_discontinuity","centiseconds",model.Gauge,x[id]["19"])
  }

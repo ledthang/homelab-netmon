@@ -18,7 +18,58 @@ template:
         - netmon_interface_tx_errors_rate
         - netmon_interface_rx_discards_rate
         - netmon_interface_tx_discards_rate
+        - netmon_interface_rx_unicast_packets_rate
+        - netmon_interface_tx_unicast_packets_rate
+        - netmon_interface_rx_multicast_packets_rate
+        - netmon_interface_tx_multicast_packets_rate
+        - netmon_interface_rx_broadcast_packets_rate
+        - netmon_interface_tx_broadcast_packets_rate
       charts:
+        - title: Interface Unicast Packets
+          context: interface_unicast_packets
+          units: 'packets/s'
+          algorithm: absolute
+          instances:
+            by_labels: [device, interface, if_index]
+          dimensions:
+            - selector: netmon_interface_rx_unicast_packets_rate
+              name: RX
+              options:
+                float: true
+            - selector: netmon_interface_tx_unicast_packets_rate
+              name: TX
+              options:
+                float: true
+        - title: Interface Multicast Packets
+          context: interface_multicast_packets
+          units: 'packets/s'
+          algorithm: absolute
+          instances:
+            by_labels: [device, interface, if_index]
+          dimensions:
+            - selector: netmon_interface_rx_multicast_packets_rate
+              name: RX
+              options:
+                float: true
+            - selector: netmon_interface_tx_multicast_packets_rate
+              name: TX
+              options:
+                float: true
+        - title: Interface Broadcast Packets
+          context: interface_broadcast_packets
+          units: 'packets/s'
+          algorithm: absolute
+          instances:
+            by_labels: [device, interface, if_index]
+          dimensions:
+            - selector: netmon_interface_rx_broadcast_packets_rate
+              name: RX
+              options:
+                float: true
+            - selector: netmon_interface_tx_broadcast_packets_rate
+              name: TX
+              options:
+                float: true
         - title: Interface Bandwidth
           context: interface_bandwidth
           units: 'Mbps'

@@ -22,7 +22,7 @@ func DeriveRates(prev,cur model.Observation)model.Observation{
  for _,m:=range cur.Metrics{if v,ok:=number(m);ok{newMeta[interfaceKey(m)+"\x00"+m.Name]=v}}
  out:=cur;out.Metrics=append([]model.Metric(nil),cur.Metrics...)
  for _,m:=range cur.Metrics{
-  name:="";octets:=false;switch m.Name{case "interface_rx_bytes":name="interface_rx_rate";octets=true;case "interface_tx_bytes":name="interface_tx_rate";octets=true;case "interface_rx_errors","interface_tx_errors","interface_rx_discards","interface_tx_discards":name=m.Name+"_rate";default:continue}
+  name:="";octets:=false;switch m.Name{case "interface_rx_bytes":name="interface_rx_rate";octets=true;case "interface_tx_bytes":name="interface_tx_rate";octets=true;case "interface_rx_unicast_packets","interface_tx_unicast_packets","interface_rx_multicast_packets","interface_tx_multicast_packets","interface_rx_broadcast_packets","interface_tx_broadcast_packets","interface_rx_errors","interface_tx_errors","interface_rx_discards","interface_tx_discards":name=m.Name+"_rate";default:continue}
   if m.Kind!=model.Counter{continue}
   p,ok:=old[counterKey(m)];if !ok||p.Kind!=model.Counter{continue}
   a,aok:=number(p);b,bok:=number(m);if !aok||!bok{continue}
@@ -54,6 +54,7 @@ func DeriveRates(prev,cur model.Observation)model.Observation{
   default:continue
   }
   rate:=float64(delta)/dt;unit:="packets_per_second"
+  if !octets&&known&&speed>0&&rate>float64(speed)/8{continue}
   if octets{rate*=8;unit="bits_per_second";if known&&speed>0&&rate>float64(speed)*1.05{continue}}
   labels:=map[string]string{"if_index":m.Labels["if_index"],"interface":m.Labels["interface"]}
   out.Metrics=append(out.Metrics,model.Metric{Name:name,Unit:unit,Kind:model.Gauge,Number:&rate,Labels:labels})

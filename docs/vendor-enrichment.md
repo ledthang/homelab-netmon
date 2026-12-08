@@ -14,7 +14,7 @@ Aruba radio table: .1.3.6.1.4.1.14823.2.3.3.1.2.2.1. Radio identity is AP MAC pl
 
 ## Read-only agent integration
 
-An agent such as Hermes can use HTTP GET against Netmon /api/v1/snapshot, /healthz and /metrics. For history when SQLite is disabled, use the Netdata /api/v1/charts and /api/v1/data endpoints. The snapshot preserves last successful observations; always check Healthy, LastSuccess and expected interval before interpreting them. No write endpoints or remote execution are required. Keep the Netmon API on loopback; remote agent access requires a separately configured authenticated, restricted transport. A read-only stdio MCP bridge is available in [integrations/mcp](../integrations/mcp/README.md).
+An agent such as Hermes can use HTTP GET against Netmon /api/v1/snapshot, /healthz and /metrics. For history when SQLite is disabled, use the Netdata /api/v1/charts and /api/v1/data endpoints. The snapshot preserves last successful observations; always check Healthy, LastSuccess and expected interval before interpreting them. No write endpoints or remote execution are required. Keep the Netmon API on loopback; remote agent access requires a separately configured authenticated, restricted transport. A read-only HTTPS MCP service is available in [integrations/mcp](../integrations/mcp/README.md).
 
 ## Acceptance
 
