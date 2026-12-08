@@ -38,3 +38,10 @@ jobs:
         - netmon_pse_port_class
         - netmon_pse_port_allocated
         - netmon_pse_port_consumption
+        - netmon_radio_clients
+        - netmon_radio_utilization_4s
+        - netmon_radio_utilization_64s
+        - netmon_radio_noise_floor
+        - netmon_radio_status
+        - netmon_dhcp_leases
+        - netmon_ip_pool_used

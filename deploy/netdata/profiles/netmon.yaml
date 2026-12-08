@@ -310,3 +310,72 @@ template:
               name: allocated
             - selector: netmon_pse_port_consumption
               name: consumed
+    - family: Wireless
+      metrics:
+        - netmon_radio_clients
+        - netmon_radio_utilization_4s
+        - netmon_radio_utilization_64s
+        - netmon_radio_noise_floor
+        - netmon_radio_status
+      charts:
+        - title: Radio Clients
+          context: radio_clients
+          units: 'clients'
+          algorithm: absolute
+          instances:
+            by_labels: [device, ap, radio]
+          dimensions:
+            - selector: netmon_radio_clients
+              name: 'clients'
+        - title: Radio Utilization
+          context: radio_utilization
+          units: '%'
+          algorithm: absolute
+          instances:
+            by_labels: [device, ap, radio]
+          dimensions:
+            - selector: netmon_radio_utilization_4s
+              name: '4s'
+            - selector: netmon_radio_utilization_64s
+              name: '64s'
+        - title: Radio Noise Floor
+          context: radio_noise_floor
+          units: 'dBm'
+          algorithm: absolute
+          instances:
+            by_labels: [device, ap, radio]
+          dimensions:
+            - selector: netmon_radio_noise_floor
+              name: 'noise'
+        - title: Radio Status
+          context: radio_status
+          units: 'state'
+          algorithm: absolute
+          instances:
+            by_labels: [device, ap, radio]
+          dimensions:
+            - selector: netmon_radio_status
+              name: 'status'
+    - family: Address Allocation
+      metrics:
+        - netmon_dhcp_leases
+        - netmon_ip_pool_used
+      charts:
+        - title: DHCP Leases
+          context: dhcp_leases
+          units: 'leases'
+          algorithm: absolute
+          instances:
+            by_labels: [device]
+          dimensions:
+            - selector: netmon_dhcp_leases
+              name: 'leases'
+        - title: IP Pool Used
+          context: ip_pool_used
+          units: 'addresses'
+          algorithm: absolute
+          instances:
+            by_labels: [device, pool]
+          dimensions:
+            - selector: netmon_ip_pool_used
+              name: 'used'

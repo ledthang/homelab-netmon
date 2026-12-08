@@ -9,10 +9,11 @@ import (
  "github.com/ledthang/homelab-netmon/internal/adapters/generic"
  "github.com/ledthang/homelab-netmon/internal/model"
 )
-type Adapter struct { *generic.Adapter }
+type Adapter struct { *generic.Adapter; Enrichment bool }
 func(a *Adapter) Discover(ctx context.Context)(model.DeviceInfo,error){d,e:=a.Adapter.Discover(ctx);d.Adapter="mikrotik";return d,e}
-func(a *Adapter) Groups()[]model.Group{return append(a.Adapter.Groups(),model.Group{Name:"resources",Interval:30*time.Second})}
+func(a *Adapter) Groups()[]model.Group{g:=append(a.Adapter.Groups(),model.Group{Name:"resources",Interval:30*time.Second});if a.Enrichment{g=append(g,model.Group{Name:"dhcp",Interval:60*time.Second,Optional:true},model.Group{Name:"ip_pools",Interval:120*time.Second,Optional:true})};return g}
 func(a *Adapter) Collect(ctx context.Context,g string)(model.Observation,error){
+ if g=="dhcp"||g=="ip_pools"{return a.collectExtra(ctx,g)}
  if g!="resources"{return a.Adapter.Collect(ctx,g)}
  o:=model.Observation{}
  cpu,e:=a.Reader.Walk(ctx,".1.3.6.1.2.1.25.3.3.1.2");if e!=nil{return o,e}
