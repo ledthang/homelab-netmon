@@ -1,6 +1,6 @@
-# Operational context (development)
+# Operational context
 
-The read-only MCP tool `operational_context` provides bounded evidence across infrastructure, DNS and IDS adapters. An optional device ID restricts groups; active alarms retain global scope. The tool uses existing snapshots and Netdata alarms, creates no background jobs and stores no new history.
+The eighth read-only MCP tool, `operational_context`, provides bounded evidence across infrastructure, DNS and IDS adapters. It is intended for agent triage and situational awareness, not automated incident decisions. An optional device ID restricts groups; active alarms retain global scope. The tool uses existing snapshots and Netdata alarms, creates no background jobs and stores no new history.
 
 Each group includes collection timestamp, age, health, freshness and an explicit metric allowlist. Unknown groups, stale observations and unhealthy groups do not contribute metric values. A group is capped at 128 selected gauges and marks truncation. Missing alarm data is null, not an empty successful result. Existing tools remain available for detailed inspection and history.
 
