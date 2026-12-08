@@ -6,9 +6,9 @@ For an Agent on the same host, merge deploy/netdata/prometheus.conf.example into
 
 Set DisableHistory to true in Netmon's runtime JSON if Netdata is the sole history store. Do not delete existing history automatically. Restart Netmon after editing configuration.
 
-Metrics carry device, adapter and group labels, plus normalized metric labels where applicable. Only healthy, fresh group gauges are exported. Failed groups still expose netmon_group_up=0, but their old telemetry is omitted. Rates are already bits per second; do not differentiate these gauges again. Netmon JSON retains raw counters and last successful observations.
+Metrics carry device, adapter and group labels, plus normalized metric labels where applicable. Only healthy, fresh group gauges are exported. Failed groups still expose netmon_group_up=0, but their old telemetry is omitted. Bandwidth rates are already bits per second; packet rates are packets per second. Do not differentiate these gauges again. Netmon JSON retains raw counters and last successful observations.
 
-The custom Netmon profile and optional lightweight configuration are provided in [deploy/netdata](../deploy/netdata/README.md). Bandwidth grouping has been live validated on v2.13.0; the expanded profile requires live validation. Alert rules and separate remote-node identity are not implemented yet. Validate chart cardinality, missing-data behavior and resource use on the installed Agent version.
+The custom Netmon profile and optional lightweight configuration are provided in [deploy/netdata](../deploy/netdata/README.md). The expanded profile, including packet rates and radio noise floor, has been live validated on one deployment. Optional alert templates are included; separate remote-node identity is not implemented. Validate chart cardinality, missing-data behavior and resource use on the installed Agent version.
 
 Reference: https://learn.netdata.cloud/docs/collecting-metrics/collectors/applications/prometheus-endpoint
 

@@ -1,10 +1,10 @@
 # Netmon MCP (Streamable HTTP)
 
-Run on Argus as a native systemd service, behind an HTTPS reverse proxy. Python 3.9+, no pip dependencies. Stateless JSON responses, six read-only tools, mandatory static bearer token. GET/SSE and DELETE are not supported (405); no sessions or server-initiated notifications. The older stdio module remains as the shared tool implementation and for local diagnostics.
+Run on the monitoring host as a native systemd service, behind an HTTPS reverse proxy. Python 3.9+, no pip dependencies. Stateless JSON responses, six read-only tools, mandatory static bearer token. GET/SSE and DELETE are not supported (405); no sessions or server-initiated notifications. The older stdio module remains as the shared tool implementation and for local diagnostics.
 
 ## Install
 
-From a checked-out repository, run as root on Argus:
+From an extracted release deployment package or checked-out repository, run as root on the monitoring host:
 
 ```sh
 install -d -m 755 /opt/netmon-mcp
@@ -23,7 +23,7 @@ The environment file is root-only and preserved on upgrades. Optional NETMON_URL
 
 ## HTTPS
 
-Terminate TLS at your existing reverse proxy. If the proxy is remote, set NETMON_MCP_HOST to Argus's management IP and restart the service; firewall TCP 9878 to the proxy IP only. Do not expose the HTTP backend to other clients. Use a trusted certificate, preserve Authorization, Host and MCP-Protocol-Version headers, and restrict the HTTPS virtual host to trusted clients. The upstream Netmon and Netdata endpoints stay on loopback. Set the proxy read timeout to at least 60 seconds. The MCP URL is https://YOUR-HOST/mcp (not /sse). Static bearer authentication is intended for trusted clients, not OAuth discovery.
+Terminate TLS at your existing reverse proxy. If the proxy is remote, set NETMON_MCP_HOST to the monitoring host's management IP and restart the service; firewall TCP 9878 to the proxy IP only. Do not expose the HTTP backend to other clients. Use a trusted certificate, preserve Authorization, Host and MCP-Protocol-Version headers, and restrict the HTTPS virtual host to trusted clients. The upstream Netmon and Netdata endpoints stay on loopback. Set the proxy read timeout to at least 60 seconds. The MCP URL is https://YOUR-HOST/mcp (not /sse). Static bearer authentication is intended for trusted clients, not OAuth discovery.
 
 Example client configuration (adapt keys to client):
 
@@ -51,4 +51,4 @@ Repeat over HTTPS from the client with tools/list and tools/call (network_health
 
 Tools: list_devices, device_snapshot, list_charts, chart_history, list_alarms, network_health. History is limited to one day and 300 points; only Netmon chart IDs are permitted. Check group health and timestamps for stale data. Unavailable alarms are null, not all-clear. No write tools or caller-supplied upstream URLs.
 
-Tests: python3 -m unittest discover -s integrations/mcp -v. Live TLS and client discovery require deployment verification.
+Tests: python3 -m unittest discover -s integrations/mcp -v. HTTPS discovery of all six tools was live validated with Hermes on one deployment; verify connectivity and certificate trust in each installation.

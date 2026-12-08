@@ -8,11 +8,11 @@ Additional bridge, ARP and LLDP walks timed out; a subsequent sysUpTime GET succ
 
 ## Cisco and Aruba
 
-Standard interface collection is the first target. Vendor PoE, environmental and wireless metrics require validated MIB mapping and representative sanitized fixtures. Do not infer unsupported metrics.
+Standard interface collection and optional Cisco PoE/environmental and Aruba wireless telemetry have been live tested on one deployment. Aruba radio noise floor was observed as positive magnitude and is normalized to negative dBm. Other firmware requires validation. See [vendor mapping](vendor-mapping.md).
 
 ## Mercury
 
-Use the upstream SE109P Pro exporter v0.1.0. It exposes /api/v1/snapshot with group health, timestamps and cached observations. HTTP 503 can contain a valid partial snapshot. Do not treat stale groups as current. Firmware-specific raw counters are not guaranteed monotonic.
+Use the upstream SE109P Pro exporter v0.1.0. It exposes /api/v1/snapshot with group health, timestamps and cached observations. HTTP 503 can contain a valid partial snapshot. Do not treat stale groups as current. Firmware-specific raw counters are not guaranteed monotonic. Best-effort packet rates have been live validated; no wrap is inferred, and basic/detailed categories are not summed.
 
 ## References
 

@@ -6,12 +6,12 @@ A single native process with compile-time registered adapters, not dynamically l
 - adapter: shared collection contract; vendor packages depend on model and transport, never on storage or UI.
 - transport: reusable SNMP and HTTP JSON clients; bounded timeouts and response sizes.
 - core: adapter registry, independent schedules, serialized polling per device, bounded cross-device concurrency, cache and health.
-- storage: optional history backend, with configurable retention. SQLite is planned, not yet implemented.
+- storage: optional SQLite history for selected gauges, with configurable retention.
 - api: read-only normalized snapshots; loopback by default.
-- alerting: stateful deduplication and recovery, independent notification adapters.
-- web: embedded dashboard, consuming the same API.
+- visualization and alerting: optional external Netdata Agent, with chart profiles and health templates; notifications are handled by Netdata.
+- agent integration: separate read-only Streamable HTTP MCP service, with bearer authentication and reverse-proxy TLS.
 
-Adapters declare collection groups and default intervals. Runtime configuration selects adapter and credentials per device. Failed groups preserve last successful observations but expose failure and freshness separately. Unsupported metrics are absent, never represented as zero. Counters retain integer precision; rates require two valid samples and reset/discontinuity checks.
+Adapters declare collection groups and default intervals. Runtime configuration selects adapter and credentials per device. Failed groups preserve last successful observations but expose failure and freshness separately. Unsupported metrics are absent, never represented as zero. Counters retain integer precision; rates require two valid samples and reset/discontinuity checks. SNMP rates use IF-MIB metadata, while SE109P uses separate upstream timestamps and observed link/uptime guards. Undetected resets remain possible.
 
 The SE109P adapter consumes the independently deployed exporter via its versioned JSON API. It does not authenticate to the switch or duplicate its collector.
 

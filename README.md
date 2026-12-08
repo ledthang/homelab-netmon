@@ -1,51 +1,62 @@
 # Homelab Netmon
 
 [![CI](https://github.com/ledthang/homelab-netmon/actions/workflows/ci.yml/badge.svg)](https://github.com/ledthang/homelab-netmon/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/ledthang/homelab-netmon)](https://github.com/ledthang/homelab-netmon/releases)
+![Go](https://img.shields.io/badge/Go-1.22%2B-00ADD8)
 
-Lightweight, modular network monitoring with extensible device adapters and SNMP telemetry. Includes derived interface traffic rates and optional SQLite history; optional Netdata visualization via /metrics. Optional Netdata health templates provide alerting.
+A lightweight, read-only network infrastructure monitor for homelabs. Collect SNMP and vendor HTTP telemetry in one native Go process, visualize it in Netdata, and give AI agents restricted access through MCP. No Docker or Prometheus server required.
 
-## Release status
+## Features
 
-The initial v0.1.0 feature scope has passed live acceptance on one Linux amd64 deployment. Builds are provided for Linux amd64 and arm64; arm64 is cross-compiled, not hardware validated. Device and firmware-specific capabilities may differ.
+- Interface bandwidth, utilization, packet rates, link state, errors and discards where supported.
+- Vendor-specific CPU, storage, memory, temperature, PoE, wireless and address allocation telemetry.
+- Independent collection groups, bounded concurrency, freshness-aware health and cached snapshots.
+- Optional SQLite history and Prometheus-compatible metrics.
+- Netdata dashboards and optional availability, utilization and environmental alarms; native Netdata Discord notifications.
+- Six read-only MCP tools over authenticated Streamable HTTP, with HTTPS terminated at a reverse proxy.
+- Native systemd deployment, Linux amd64/arm64 binaries and SHA256 checksums.
 
-| Adapter | Transport | Current implementation |
+## Supported adapters
+
+| Adapter | Transport | Telemetry |
 |---|---|---|
-| generic | SNMP v2c | System uptime, IF-MIB interfaces and counters |
-| mikrotik | SNMP v2c | Generic + HOST-RESOURCES-MIB CPU and storage; optional DHCP and IP pool usage |
-| cisco | SNMP v2c | Generic + CPU and PSE power budget/consumption; optional memory, temperature and per-port PSE |
-| aruba | SNMP v2c | Generic interfaces; optional radio clients, utilization, noise and state |
-| se109p | HTTP JSON | Ports, PoE, raw counters and guarded packet rates, VLAN/PVID |
+| generic | SNMP v2c | System uptime, IF-MIB interfaces |
+| mikrotik | SNMP v2c | Generic + CPU/storage; optional DHCP and pool usage |
+| cisco | SNMP v2c | Generic + CPU/PoE budget; optional memory, temperature and per-port PSE |
+| aruba | SNMP v2c | Generic + optional radio clients, utilization, noise floor and state |
+| se109p | HTTP JSON | Ports, throughput, PoE, packet counts and guarded rates, VLAN/PVID |
 
-The Mercury adapter consumes [se109p-pro-exporter v0.1.0](https://github.com/ledthang/se109p-pro-exporter/releases/tag/v0.1.0) without duplicating switch authentication or HTTP crawling.
+Mercury requires the separate [SE109P Pro exporter v0.1.0](https://github.com/ledthang/se109p-pro-exporter/releases/tag/v0.1.0); Netmon does not log in to the switch itself. Vendor capabilities vary by firmware. See [optional enrichment](docs/vendor-enrichment.md) and [vendor mapping](docs/vendor-mapping.md).
+
+## Architecture
+
+```mermaid
+flowchart LR
+    SNMP[SNMP devices] --> N[Netmon]
+    S[SE109P switch] --> E[SE109P exporter]
+    E --> N
+    N --> H[(Optional SQLite)]
+    N -->|metrics| D[Netdata]
+    D --> A[Notifications]
+    N --> M[Read-only MCP]
+    D --> M
+    M --> P[HTTPS reverse proxy]
+    P --> C[Agent]
+```
+
+The arrows represent data flow, not connection initiation. See [architecture](docs/architecture.md) for collection and freshness behavior.
 
 ## Quick start
 
-Download the architecture-specific netmon binary, SHA256SUMS and deploy.tar.gz from the same [release](https://github.com/ledthang/homelab-netmon/releases) into a fresh directory. Verify assets before installing or running.
+Download the correct architecture binary, `deploy.tar.gz` and `SHA256SUMS` from the same [release](https://github.com/ledthang/homelab-netmon/releases) into a fresh directory. Verify the downloaded artifacts before using them:
 
 ```sh
-sha256sum --ignore-missing -c SHA256SUMS
-chmod +x netmon-linux-amd64
+sha256sum --ignore-missing -c SHA256SUMS &&
+chmod +x netmon-linux-amd64 &&
 ./netmon-linux-amd64 -version
 ```
 
-Use [configs/example.json](configs/example.json) as a template. Set real device addresses and protected community-file paths locally. Only configured devices are polled. A foreground test is recommended before enabling systemd:
-
-```sh
-./netmon-linux-amd64 -config /path/to/config.json
-```
-
-In another terminal:
-
-```sh
-curl -i http://127.0.0.1:9877/healthz
-curl -s http://127.0.0.1:9877/api/v1/snapshot
-```
-
-Initial collection may take multiple seconds. The health endpoint returns 503 until all required collection groups succeed. JSON retains last successful data on failure; examine group health and timestamps.
-
-## Native systemd deployment
-
-After verifying assets, extract deploy.tar.gz and run the installer as root:
+For a native systemd installation:
 
 ```sh
 tar -xzf deploy.tar.gz
@@ -53,52 +64,54 @@ sudo bash deploy/install.sh ./netmon-linux-amd64
 sudoedit /etc/netmon/config.json
 ```
 
-Create the community files referenced by the configuration, owned by root:netmon with mode 0640. Keep secrets out of shell history and Git. Stop any foreground test before starting the service.
+Use [example configuration](configs/example.json) as a template; replace documentation addresses, remove unused devices and set the local community-file paths. Create the referenced SNMP community files locally, owned by root:netmon with mode 0640. For a foreground test, stop any running Netmon service first and use a writable history path or disable SQLite.
 
 ```sh
 sudo systemctl enable --now netmon
 systemctl status netmon --no-pager
 journalctl -u netmon -n 30 --no-pager
+curl -fsS http://127.0.0.1:9877/healthz
 ```
 
-The installer preserves existing configuration. Upgrade by verifying new assets, rerunning the installer and restarting netmon. The uninstall script retains configuration and credentials.
+Allow time for initial polling and at least two distinct successful samples for derived rates. Upgrade by verifying new artifacts, backing up local configuration and binary, rerunning the installer and restarting Netmon. The installer preserves configuration; uninstall retains configuration and credentials.
 
-## Architecture
+## Configuration and API
 
-See [architecture](docs/architecture.md), [discovery](docs/discovery.md) and [vendor mapping](docs/vendor-mapping.md). Shared SNMP transport uses GoSNMP. Vendor adapters normalize device observations; the scheduler and cache are vendor-independent.
+See [configuration reference](docs/configuration.md) for fields, defaults, endpoints and history queries.
 
-## Development
+| Endpoint | Default | Purpose |
+|---|---|---|
+| Netmon HTTP | 127.0.0.1:9877 | Snapshot, health, history and metrics |
+| SE109P exporter | 127.0.0.1:9876 | Separate Mercury collector |
+| Netdata | 19999 | Optional dashboards, history and alerts |
+| MCP HTTP | 127.0.0.1:9878/mcp | Authenticated agent tools |
 
-Go 1.22+. Run go mod tidy, go vet ./... and go test -race ./.... SNMPv3 configuration and standalone alert delivery are not implemented. Netdata curated charts and optional health templates are provided.
+Keep upstream APIs private. If a reverse proxy runs on a separate host, bind only to the management interface and permit the proxy IP through the firewall. Do not expose raw unauthenticated APIs to untrusted networks.
+
+## Dashboard and agent integration
+
+- [Netdata overview](docs/netdata.md) and [installation, profiles and notifications](deploy/netdata/README.md).
+- [MCP HTTPS deployment](integrations/mcp/README.md): native Python 3.9+ systemd service, mandatory bearer token, no pip dependencies.
+
+## Validation and limitations
+
+The initial release scope was live tested on one Linux amd64 deployment: four vendor adapters, 20 collection groups, Netdata history and dashboards, SNMP packet rates, Aruba noise floor, Mercury packet rates, Cisco thermal warning and six-tool HTTPS MCP discovery. Discord delivery was reported working; recovery transitions were not independently verified. ARM64 is cross-compiled, not hardware validated.
+
+Mercury rates are best-effort: counter width and unreported reset behavior remain unknown. No wrap is inferred and basic/detail categories are not summed. Missing samples are not zero. SNMPv3, standalone alert delivery and SQLite hard quotas are not implemented. See [changelog](CHANGELOG.md) for release notes.
 
 ## Security
 
-Only monitor devices you administer. SNMP v2c is unencrypted. Restrict management access and keep runtime inventory and credentials outside the repository. The read-only API has no authentication and defaults to loopback. Do not expose it directly to untrusted networks. Never commit raw discovery captures or private topology.
+Only monitor devices you administer. SNMP v2c and the Mercury management HTTP protocol are unencrypted. Use restricted management networks, least privilege, protected credential files and trusted TLS certificates. MCP is read-only but exposes sensitive telemetry; restrict it to authorized clients. Never commit real inventories, raw captures, tokens or webhook URLs.
 
-## History
+## Development
 
-Default database: /var/lib/netmon/history.db (systemd StateDirectory). Default retention: 7 days; set RetentionDays (1–90), HistoryPath, or DisableHistory in JSON. The history backend stores selected gauges, not every raw counter. SQL aggregation returns min/max/average/count per requested time bucket. Physical downsampling and a hard disk quota are not implemented. History failures are logged separately from collection health.
-
-Example:
+Go 1.22+ and Python 3.9+ for MCP. Run:
 
 ```sh
-curl -G http://127.0.0.1:9877/api/v1/history \\
- --data-urlencode 'device=router' \\
- --data-urlencode 'metric=interface_rx_rate' \\
- --data-urlencode 'labels={"if_index":"1","interface":"ether1"}' \\
- --data 'hours=1&bucket=60'
+go mod tidy
+go vet ./...
+go test -race ./...
+python3 -m unittest discover -s integrations/mcp -v
 ```
 
-Rates are derived only across consecutive successful samples. Counter64 decreases and changed link/discontinuity metadata suppress rates. Counter32 fallback requires known speed and a sample interval that precludes multiple wraps; wrap inference is conditional, not proof of no reset. Missing rates are not zero. Mercury already reports instantaneous rates and is not converted to synthetic byte counters. Storage writes are batched per observation and duplicate upstream timestamps are ignored.
-
-## Visualization
-
-Use [Netdata integration](docs/netdata.md) for dashboards and historical charts. Netmon remains usable without Netdata through its JSON and Prometheus APIs. SQLite history can be disabled to avoid storing the same data twice. See [deployment templates](deploy/netdata/README.md) and [optional vendor telemetry](docs/vendor-enrichment.md).
-
-## Agent integration
-
-Use the [read-only Streamable HTTP MCP service](integrations/mcp/README.md) behind an HTTPS reverse proxy for device snapshots, health, alarms and bounded Netdata history. Native systemd deployment with bearer authentication; the local backend defaults to loopback port 9878.
-
-## Release acceptance
-
-Live deployment evidence (2026-12-08): four device adapters and 20 collection groups healthy; Cisco thermal WARNING observed through MCP; HTTPS Hermes discovered six read-only tools. SNMP packet rates validated on three adapters (176 series at one snapshot, 88 Netdata charts). Aruba noise floor normalized from positive magnitude and both radio charts validated. Mercury packet rates validated (144 series, 72 charts across six active ports). Discord delivery reported working by the operator; recovery transitions were not separately evidenced. Mercury counter width and unreported reset semantics remain unknown; rates are best-effort and no wrap is inferred. See [release notes](CHANGELOG.md).
+Use Conventional Commits. Main-branch builds are prereleases; version tags produce stable releases after tests. See [discovery notes](docs/discovery.md) and [architecture](docs/architecture.md).
