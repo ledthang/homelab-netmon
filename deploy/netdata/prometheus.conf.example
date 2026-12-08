@@ -28,3 +28,13 @@ jobs:
         - netmon_interface_tx_errors_rate
         - netmon_interface_rx_discards_rate
         - netmon_interface_tx_discards_rate
+        - netmon_memory_pool_used
+        - netmon_memory_pool_free
+        - netmon_temperature_celsius
+        - netmon_temperature_threshold_celsius
+        - netmon_temperature_state
+        - netmon_pse_port_admin
+        - netmon_pse_port_detection
+        - netmon_pse_port_class
+        - netmon_pse_port_allocated
+        - netmon_pse_port_consumption

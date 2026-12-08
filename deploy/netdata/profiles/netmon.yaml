@@ -229,3 +229,84 @@ template:
               options:
                 divisor: 100
                 float: true
+    - family: Cisco Extended
+      metrics:
+        - netmon_memory_pool_used
+        - netmon_memory_pool_free
+        - netmon_temperature_celsius
+        - netmon_temperature_threshold_celsius
+        - netmon_temperature_state
+        - netmon_pse_port_admin
+        - netmon_pse_port_detection
+        - netmon_pse_port_class
+        - netmon_pse_port_allocated
+        - netmon_pse_port_consumption
+      charts:
+        - title: Cisco Memory Pool
+          context: memory_pool
+          units: 'MiB'
+          algorithm: absolute
+          instances:
+            by_labels: [device, pool, pool_name]
+          dimensions:
+            - selector: netmon_memory_pool_used
+              name: used
+              options:
+                divisor: 1048576
+                float: true
+            - selector: netmon_memory_pool_free
+              name: free
+              options:
+                divisor: 1048576
+                float: true
+        - title: Temperature
+          context: temperature
+          units: 'Celsius'
+          algorithm: absolute
+          instances:
+            by_labels: [device, sensor, sensor_name]
+          dimensions:
+            - selector: netmon_temperature_celsius
+              name: temperature
+            - selector: netmon_temperature_threshold_celsius
+              name: threshold
+        - title: Temperature State
+          context: temperature_state
+          units: 'state'
+          algorithm: absolute
+          instances:
+            by_labels: [device, sensor, sensor_name]
+          dimensions:
+            - selector: netmon_temperature_state
+              name: state
+        - title: PSE Port Detection
+          context: pse_port_detection
+          units: 'state'
+          algorithm: absolute
+          instances:
+            by_labels: [device, pse_group, pse_port]
+          dimensions:
+            - selector: netmon_pse_port_admin
+              name: admin
+            - selector: netmon_pse_port_detection
+              name: detection
+        - title: PSE Port Class
+          context: pse_port_class
+          units: 'state'
+          algorithm: absolute
+          instances:
+            by_labels: [device, pse_group, pse_port]
+          dimensions:
+            - selector: netmon_pse_port_class
+              name: class
+        - title: PSE Port Power
+          context: pse_port_power
+          units: 'W'
+          algorithm: absolute
+          instances:
+            by_labels: [device, pse_group, pse_port]
+          dimensions:
+            - selector: netmon_pse_port_allocated
+              name: allocated
+            - selector: netmon_pse_port_consumption
+              name: consumed

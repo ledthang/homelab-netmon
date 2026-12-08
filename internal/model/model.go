@@ -12,6 +12,7 @@ type DeviceInfo struct {
 type Group struct {
  Name string
  Interval time.Duration
+ Optional bool // optional telemetry does not gate core readiness
 }
 
 type Kind string
