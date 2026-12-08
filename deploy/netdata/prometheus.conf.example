@@ -1,4 +1,24 @@
+# Merge this job into an existing jobs list. Do not replace other jobs.
 jobs:
   - name: netmon
     url: http://127.0.0.1:9877/metrics
     update_every: 15
+    selector:
+      allow:
+        - netmon_group_up
+        - netmon_interface_rx_rate
+        - netmon_interface_tx_rate
+        - netmon_interface_speed
+        - netmon_interface_admin_status
+        - netmon_interface_oper_status
+        - netmon_cpu_load
+        - netmon_cpu_load_5min
+        - netmon_storage_used
+        - netmon_storage_total
+        - netmon_poe_budget
+        - netmon_poe_consumption
+        - netmon_poe_power
+        - netmon_poe_voltage
+        - netmon_poe_current
+        - netmon_poe_status
+        - netmon_uptime

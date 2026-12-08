@@ -11,3 +11,18 @@ Metrics carry device, adapter and group labels, plus normalized metric labels wh
 Generic Netdata charts are the initial integration. Vendor-specific chart profiles, alert rules and separate remote-node identity are not implemented yet. Validate chart cardinality, missing-data behavior and resource use on the installed Agent version.
 
 Reference: https://learn.netdata.cloud/docs/collecting-metrics/collectors/applications/prometheus-endpoint
+
+## First integration check
+
+The example job selects operational metrics only, avoiding raw packet gauges and VLAN membership cardinality. All exported metric families have explicit gauge types. Generic chart rendering is version dependent; check the Agent before using advanced chart profiles. Do not enable both a generic scrape job and another Netmon plugin for the same metrics.
+
+From the Agent host, check:
+
+```sh
+curl -fsS http://127.0.0.1:9877/healthz
+curl -fsS http://127.0.0.1:9877/metrics | grep '^netmon_group_up'
+netdata -v
+curl -fsS http://127.0.0.1:19999/api/v1/charts | jq '[.charts | to_entries[] | select(.key | contains("netmon")) | {id:.key,context:.value.context,units:.value.units}]'
+```
+
+Allow at least two successful interface collection cycles before checking derived traffic rates. Missing or failed samples are not zero. Generic collector dimensions and chart grouping should be confirmed on the installed version before authoring alarms or profiles. No Agent installation is performed by Netmon.
