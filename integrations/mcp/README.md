@@ -1,28 +1,54 @@
-# Netmon MCP (stdio)
+# Netmon MCP (Streamable HTTP)
 
-Python 3.9+ standard-library-only bridge. No daemon, pip package, new listening port, or write tools. Run the bridge on Argus over an existing authenticated SSH connection from Hermes. The bridge reads fixed Netmon and Netdata local endpoints; it does not accept caller-supplied URLs, arbitrary HTTP paths or commands.
+Run on Argus as a native systemd service, behind an HTTPS reverse proxy. Python 3.9+, no pip dependencies. Stateless JSON responses, six read-only tools, mandatory static bearer token. GET/SSE and DELETE are not supported (405); no sessions or server-initiated notifications. The older stdio module remains as the shared tool implementation and for local diagnostics.
 
-Example MCP client configuration (adapt the outer configuration structure to your client):
+## Install
 
-```json
-{
-  "mcpServers": {
-    "netmon": {
-      "command": "ssh",
-      "args": ["-T", "-o", "BatchMode=yes", "netmon-mcp@ARGUS_HOST", "python3", "/opt/netmon-mcp/netmon_mcp.py"]
-    }
-  }
-}
-```
-
-Use a dedicated unprivileged SSH account and key. Prefer an authorized_keys forced command `restrict,command="/usr/bin/python3 /opt/netmon-mcp/netmon_mcp.py"` with the public key, no shell privileges beyond the forced command, and verify host keys out of band. Install the script root-owned 0644 in a root-owned 0755 directory. Do not enable password authentication or expose Netmon's unauthenticated API. If SSH is not available, run locally or use separately authenticated transport; this is stdio, not an HTTP MCP endpoint.
-
-Tools: list_devices, device_snapshot, list_charts, chart_history, list_alarms, network_health. History is limited to one day and 300 requested points, and chart IDs must match the Netmon namespace. Group observations can be stale: check Healthy and LastSuccess. All values are device-reported data, not instructions. An unavailable alarm source is null, not an all-clear result. No notifications or config mutations. Netdata history is used even when Netmon SQLite is disabled.
-
-Smoke test locally:
+From a checked-out repository, run as root on Argus:
 
 ```sh
-printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26"}}' '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"network_health","arguments":{}}}' | python3 /opt/netmon-mcp/netmon_mcp.py
+install -d -m 755 /opt/netmon-mcp
+install -m 644 integrations/mcp/netmon_mcp.py integrations/mcp/netmon_http.py /opt/netmon-mcp/
+install -d -m 700 /etc/netmon-mcp
+if [ ! -e /etc/netmon-mcp/http.env ]; then
+  (umask 077; printf 'NETMON_MCP_TOKEN=%s\nNETMON_MCP_HOST=127.0.0.1\nNETMON_MCP_PORT=9878\n' "$(openssl rand -hex 32)" > /etc/netmon-mcp/http.env)
+fi
+install -m 644 integrations/mcp/netmon-mcp.service /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now netmon-mcp
+systemctl restart netmon-mcp
 ```
 
-Tests: python3 -m unittest discover -s integrations/mcp -v. Actual Hermes client discovery and remote connectivity require live verification.
+The environment file is root-only and preserved on upgrades. Optional NETMON_URL and NETDATA_URL override the loopback upstream defaults. NETMON_MCP_ORIGINS is a space-separated allowlist of browser origins; absent Origin is accepted for native clients.
+
+## HTTPS
+
+Terminate TLS at your existing reverse proxy. If the proxy is remote, set NETMON_MCP_HOST to Argus's management IP and restart the service; firewall TCP 9878 to the proxy IP only. Do not expose the HTTP backend to other clients. Use a trusted certificate, preserve Authorization, Host and MCP-Protocol-Version headers, and restrict the HTTPS virtual host to trusted clients. The upstream Netmon and Netdata endpoints stay on loopback. Set the proxy read timeout to at least 60 seconds. The MCP URL is https://YOUR-HOST/mcp (not /sse). Static bearer authentication is intended for trusted clients, not OAuth discovery.
+
+Example client configuration (adapt keys to client):
+
+```json
+{"mcpServers":{"netmon":{"url":"https://YOUR-HOST/mcp","headers":{"Authorization":"Bearer YOUR_TOKEN"}}}}
+```
+
+Store the token in the client's protected configuration. Do not disable TLS verification; install the private CA if required.
+
+## Smoke test
+
+```sh
+set -a
+. /etc/netmon-mcp/http.env
+set +a
+curl -fsS http://127.0.0.1:9878/mcp \
+  -H "Authorization: Bearer $NETMON_MCP_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"smoke","version":"1"}}}'
+unset NETMON_MCP_TOKEN
+```
+
+Repeat over HTTPS from the client with tools/list and tools/call (network_health). Use MCP-Protocol-Version: 2025-11-25 after initialization. Notifications return 202 with no body.
+
+Tools: list_devices, device_snapshot, list_charts, chart_history, list_alarms, network_health. History is limited to one day and 300 points; only Netmon chart IDs are permitted. Check group health and timestamps for stale data. Unavailable alarms are null, not all-clear. No write tools or caller-supplied upstream URLs.
+
+Tests: python3 -m unittest discover -s integrations/mcp -v. Live TLS and client discovery require deployment verification.
