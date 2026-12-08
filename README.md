@@ -2,18 +2,18 @@
 
 [![CI](https://github.com/ledthang/homelab-netmon/actions/workflows/ci.yml/badge.svg)](https://github.com/ledthang/homelab-netmon/actions/workflows/ci.yml)
 
-Lightweight, modular network monitoring with extensible device adapters and SNMP telemetry. Includes derived interface traffic rates and optional SQLite history; optional Netdata visualization via /metrics. Native alerting is planned.
+Lightweight, modular network monitoring with extensible device adapters and SNMP telemetry. Includes derived interface traffic rates and optional SQLite history; optional Netdata visualization via /metrics. Optional Netdata health templates provide alerting.
 
 ## Development status
 
-Early development builds are available for Linux amd64 and arm64. Live integration testing is pending.
+Early development builds are available for Linux amd64 and arm64. Core adapters and Netdata history have been live tested on one deployment; optional vendor enrichment and alarms require per-device validation.
 
 | Adapter | Transport | Current implementation |
 |---|---|---|
 | generic | SNMP v2c | System uptime, IF-MIB interfaces and counters |
-| mikrotik | SNMP v2c | Generic + HOST-RESOURCES-MIB CPU and storage |
-| cisco | SNMP v2c | Generic + CPU and PSE power budget/consumption |
-| aruba | SNMP v2c | Generic interfaces; wireless mapping pending |
+| mikrotik | SNMP v2c | Generic + HOST-RESOURCES-MIB CPU and storage; optional DHCP and IP pool usage |
+| cisco | SNMP v2c | Generic + CPU and PSE power budget/consumption; optional memory, temperature and per-port PSE |
+| aruba | SNMP v2c | Generic interfaces; optional radio clients, utilization, noise and state |
 | se109p | HTTP JSON | Ports, PoE, raw packet counters, VLAN/PVID |
 
 The Mercury adapter consumes [se109p-pro-exporter v0.1.0](https://github.com/ledthang/se109p-pro-exporter/releases/tag/v0.1.0) without duplicating switch authentication or HTTP crawling.
@@ -41,7 +41,7 @@ curl -i http://127.0.0.1:9877/healthz
 curl -s http://127.0.0.1:9877/api/v1/snapshot
 ```
 
-Initial collection may take multiple seconds. The health endpoint returns 503 until all configured collection groups succeed. JSON retains last successful data on failure; examine group health and timestamps.
+Initial collection may take multiple seconds. The health endpoint returns 503 until all required collection groups succeed. JSON retains last successful data on failure; examine group health and timestamps.
 
 ## Native systemd deployment
 
@@ -69,7 +69,7 @@ See [architecture](docs/architecture.md), [discovery](docs/discovery.md) and [ve
 
 ## Development
 
-Go 1.22+. Run go mod tidy, go vet ./... and go test -race ./.... Native alerting, SNMPv3 configuration and customized Netdata charts are not implemented yet.
+Go 1.22+. Run go mod tidy, go vet ./... and go test -race ./.... SNMPv3 configuration and standalone alert delivery are not implemented. Netdata curated charts and optional health templates are provided.
 
 ## Security
 
@@ -93,4 +93,4 @@ Rates are derived only across consecutive successful samples. Counter64 decrease
 
 ## Visualization
 
-Use [Netdata integration](docs/netdata.md) for dashboards and historical charts. Netmon remains usable without Netdata through its JSON and Prometheus APIs. SQLite history can be disabled to avoid storing the same data twice.
+Use [Netdata integration](docs/netdata.md) for dashboards and historical charts. Netmon remains usable without Netdata through its JSON and Prometheus APIs. SQLite history can be disabled to avoid storing the same data twice. See [deployment templates](deploy/netdata/README.md) and [optional vendor telemetry](docs/vendor-enrichment.md).

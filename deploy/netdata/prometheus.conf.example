@@ -45,3 +45,4 @@ jobs:
         - netmon_radio_status
         - netmon_dhcp_leases
         - netmon_ip_pool_used
+        - netmon_device_up

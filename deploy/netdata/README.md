@@ -30,3 +30,7 @@ No host inventory, production metric snapshots or credentials are included.
 ## Interface quality
 
 Utilization is calculated independently for RX and TX using the link capacity reported by the same successful snapshot. It is omitted for down links, unknown capacity and invalid rates; logical interfaces may have nominal rather than physical capacity. Error/discard rates use IF-MIB counters, suppress resets and ambiguous Counter32 intervals, and are not available for the SE109P raw vendor packet counters whose width/reset semantics are unverified. Missing samples are not zero. Update both the profile and job selector when upgrading.
+
+## Optional alarms
+
+Install health.d/netmon.conf to /etc/netdata/health.d/netmon.conf after updating the job selector and chart profile. Restart the Agent and inspect /api/v1/alarms?all. Device readiness alerts exclude optional failures; interface utilization alerts are separate RX and TX sustained averages with hysteresis. Logical interfaces may have nominal capacity; tune or disable inappropriate alerts. These are opt-in templates, not validated live yet. Notifications and recovery delivery are managed by Netdata, not by Netmon; configure recipients and test them separately. No Discord credentials are included. Missing data is not treated as zero. A complete exporter outage also needs Agent/job availability monitoring; device readiness alone cannot detect a vanished series.

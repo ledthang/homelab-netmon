@@ -206,8 +206,18 @@ template:
     - family: Health
       metrics:
         - netmon_group_up
+        - netmon_device_up
         - netmon_uptime
       charts:
+        - title: Device Readiness
+          context: device_readiness
+          units: 'state'
+          algorithm: absolute
+          instances:
+            by_labels: [device]
+          dimensions:
+            - selector: netmon_device_up
+              name: ready
         - title: Collection Health
           context: collection_health
           units: 'state'
