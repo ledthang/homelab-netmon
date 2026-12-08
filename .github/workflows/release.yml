@@ -1,0 +1,33 @@
+name: Development build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: netmon-build
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go mod download
+      - run: go vet ./...
+      - run: go test -race ./...
+      - run: |
+          mkdir -p dist
+          for arch in amd64 arm64; do
+            CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -ldflags="-s -w -X main.version=build-${GITHUB_SHA:0:12}" -o "dist/netmon-linux-$arch" ./cmd/netmon
+          done
+          (cd dist && sha256sum netmon-linux-* > SHA256SUMS)
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="build-${GITHUB_SHA:0:12}"
+          gh release create "$tag" dist/* --target "$GITHUB_SHA" --prerelease --title "$tag" --notes "Development build; live validation pending." || gh release upload "$tag" dist/* --clobber
