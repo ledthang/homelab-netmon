@@ -19,3 +19,14 @@ An agent such as Hermes can use HTTP GET against Netmon /api/v1/snapshot, /healt
 ## Acceptance
 
 Check each optional group independently, compare observed values with device CLI, verify chart units and dimensions, confirm required readiness remains healthy, and verify alert state transitions on a controlled test instance. Do not intentionally disconnect production interfaces to test alerts.
+
+## Aruba noise floor acceptance
+
+The Instant radio table column 6 is already decoded as signed dBm (range -150 to 0). Check the source before changing the parser:
+
+```sh
+curl -fsS http://127.0.0.1:9877/metrics | grep '^netmon_radio_noise_floor'
+curl -fsS http://127.0.0.1:19999/api/v1/charts | jq -r '.charts | to_entries[] | select(.value.context == "prometheus.netmon.radio_noise_floor") | .key'
+```
+
+If no metric is present, walk .1.3.6.1.4.1.14823.2.3.3.1.2.2.1.6 on the AP using local protected SNMP credentials. Compare the returned ASN.1 type, value and index with neighboring radio columns. Do not substitute zero for an unsupported sensor or reinterpret unsigned data without firmware-specific evidence.

@@ -20,13 +20,14 @@ jobs:
       - run: go mod tidy
       - run: go vet ./...
       - run: go test -race ./...
+      - run: python3 -m unittest discover -s integrations/mcp -v
       - run: |
           mkdir -p dist
           for arch in amd64 arm64; do
             CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -ldflags="-s -w -X main.version=build-${GITHUB_SHA:0:12}" -o "dist/netmon-linux-$arch" ./cmd/netmon
           done
           cp configs/example.json deploy/config.example.json
-          tar -czf dist/deploy.tar.gz deploy/
+          tar -czf dist/deploy.tar.gz deploy/ integrations/mcp/
           (cd dist && sha256sum netmon-linux-* deploy.tar.gz > SHA256SUMS)
       - env:
           GH_TOKEN: ${{ github.token }}

@@ -49,3 +49,22 @@ On a native installation where /etc/netdata is root:root mode 0700, the daemon c
 ## Packet rate coverage
 
 SNMP interfaces expose separate RX/TX unicast, multicast and broadcast packets/s when supported. HC counters are preferred; legacy Counter32 rates are conservative and unavailable when wrap/reset ambiguity cannot be excluded. SE109P raw packet counts remain unconverted until counter width and reset behavior are verified. No total packet rate is fabricated from incomplete categories.
+
+## Discord delivery and recovery acceptance
+
+Use native Netdata Agent notifications; no additional webhook sender is needed. Edit /etc/netdata/health_alarm_notify.conf with the local edit-config utility. Merge these settings with existing notification configuration:
+
+```sh
+SEND_DISCORD="YES"
+DISCORD_WEBHOOK_URL="https://discord.com/api/webhooks/REPLACE/LOCALLY"
+DEFAULT_RECIPIENT_DISCORD="alerts"
+role_recipients_discord[sysadmin]="alerts"
+```
+
+Keep the real webhook out of Git and shell history; restrict the file to root and the Netdata service group (0640). Verify Netdata can read it. Only run the following when test messages are desired; it exercises all configured notification mechanisms for sysadmin:
+
+```sh
+runuser -u netdata -- /usr/libexec/netdata/plugins.d/alarm-notify.sh test sysadmin
+```
+
+Confirm warning, critical and clear/recovery messages in Discord. This tests delivery, not actual threshold transitions; validate those separately with a controlled test chart or a naturally recovering alarm. Never disconnect production network devices for testing. See https://learn.netdata.cloud/docs/alerts-and-notifications/notifications/agent-dispatched-notifications/discord (or the Discord integration in Netdata documentation).

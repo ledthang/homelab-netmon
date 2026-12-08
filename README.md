@@ -98,3 +98,7 @@ Use [Netdata integration](docs/netdata.md) for dashboards and historical charts.
 ## Agent integration
 
 Use the [read-only Streamable HTTP MCP service](integrations/mcp/README.md) behind an HTTPS reverse proxy for device snapshots, health, alarms and bounded Netdata history. Native systemd deployment with bearer authentication; the local backend defaults to loopback port 9878.
+
+## Release acceptance
+
+Live deployment evidence (2026-12-08): four device adapters and 20 collection groups healthy, Cisco thermal WARNING observed through MCP, HTTPS Hermes discovery reported six tools. Packet-rate extension requires live metric/chart validation. Aruba noise-floor availability and Discord alert/recovery delivery remain separate acceptance checks. SE109P raw counters are not converted to packet rates until their reset/width semantics are established. Development builds remain prereleases until these limitations are reviewed and documented.
