@@ -1,0 +1,23 @@
+# AdGuard Home (development)
+
+Native HTTPS collector using the official [AdGuard Home API](https://github.com/AdguardTeam/AdGuardHome/blob/master/openapi/openapi.yaml). Related implementations reviewed: [adguard-exporter](https://github.com/henrywhitaker3/adguard-exporter), [AGHexporter](https://github.com/t0mer/AGHexporter) and [AGHDashboard](https://github.com/bmiller/AGHDashboard). No external exporter or copied implementation.
+
+Merge these entries into existing configuration (do not replace other devices):
+
+```json
+{
+  "Devices": [
+    {"ID":"dns1","Adapter":"adguardhome","Endpoint":"https://dns1.example.net","Username":"monitor","PasswordFile":"/etc/netmon/dns1.password","WindowHours":24},
+    {"ID":"dns2","Adapter":"adguardhome","Endpoint":"https://dns2.example.net","Username":"monitor","PasswordFile":"/etc/netmon/dns2.password","WindowHours":24}
+  ],
+  "Clusters": [{"ID":"dns","Members":["dns1","dns2"],"WindowHours":24}]
+}
+```
+
+Use trusted HTTPS certificates and protected root:netmon 0640 password files. Basic auth credentials may have administrative privileges in AGH; Netmon only sends GET requests and refuses redirects. Each node polls status and stats every 30 seconds; stats configuration is checked before every stats request. Statistics must be enabled and retained for the requested window. The recent parameter uses milliseconds. A mismatched bucket count or sum is rejected; no fallback to incompatible retention windows.
+
+The cluster is a logical device using cached member observations, without extra HTTP requests. It exposes configured, online and covered counts and a completeness flag. Totals and ratios are withheld whenever coverage is incomplete. Cluster collection health means aggregation executed, not that all nodes are online; check dns_cluster_complete. The filtering block ratio excludes parental and safe browsing categories. Processing time is converted from seconds to milliseconds; combined latency is an approximate query-weighted mean. Statistics are rolling/windowed gauges, not lifetime counters or instantaneous QPS. Clock/bucket boundary differences can affect alignment. Do not combine forwarding-chain nodes if unique client queries are required: requests can be counted at multiple nodes.
+
+Netdata and selected SQLite metrics are included; existing MCP snapshot and chart tools can inspect them. Top client/domain aggregation and dedicated MCP tools are deferred. No query-log ingestion or client/domain metric labels. Live compatibility with the requested statistics window must still be validated.
+
+Merge new Netdata selectors and install the updated profile together.

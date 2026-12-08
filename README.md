@@ -24,6 +24,7 @@ A lightweight, read-only network infrastructure monitor for homelabs. Collect SN
 | mikrotik | SNMP v2c | Generic + CPU/storage; optional DHCP and pool usage |
 | cisco | SNMP v2c | Generic + CPU/PoE budget; optional memory, temperature and per-port PSE |
 | aruba | SNMP v2c | Generic + optional radio clients, utilization, noise floor and state |
+| adguardhome | HTTPS JSON | DNS statistics and cached multi-node aggregation ([development guide](docs/adguardhome.md)) |
 | se109p | HTTP JSON | External collector: [SE109P Pro Exporter](https://github.com/ledthang/se109p-pro-exporter) |
 
 Install and configure [SE109P Pro Exporter](https://github.com/ledthang/se109p-pro-exporter) separately for Mercury switches. Netmon consumes its snapshot API. See [adapter configuration](docs/configuration.md) and [optional enrichment](docs/vendor-enrichment.md).

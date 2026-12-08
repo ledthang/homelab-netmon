@@ -18,7 +18,7 @@ func Open(path string)(*Store,error){
  return &Store{db},nil
 }
 func(s *Store) Close()error{return s.db.Close()}
-func historyMetric(n string)bool{switch n{case "interface_rx_unicast_packets_rate","interface_tx_unicast_packets_rate","interface_rx_multicast_packets_rate","interface_tx_multicast_packets_rate","interface_rx_broadcast_packets_rate","interface_tx_broadcast_packets_rate","interface_rx_rate","interface_tx_rate","cpu_load","cpu_load_5min","storage_total","storage_used","poe_budget","poe_consumption","poe_power","poe_voltage","poe_current","interface_oper_status","interface_admin_status":return true};return false}
+func historyMetric(n string)bool{switch n{case "dns_queries","dns_blocked_filtering","dns_block_ratio","dns_avg_processing_ms","dns_running","dns_protection_enabled","dns_nodes_configured","dns_nodes_online","dns_nodes_covered","dns_cluster_complete","dns_window_seconds","dns_safebrowsing","dns_safesearch","dns_parental","interface_rx_unicast_packets_rate","interface_tx_unicast_packets_rate","interface_rx_multicast_packets_rate","interface_tx_multicast_packets_rate","interface_rx_broadcast_packets_rate","interface_tx_broadcast_packets_rate","interface_rx_rate","interface_tx_rate","cpu_load","cpu_load_5min","storage_total","storage_used","poe_budget","poe_consumption","poe_power","poe_voltage","poe_current","interface_oper_status","interface_admin_status":return true};return false}
 func labels(l map[string]string)string{if len(l)==0{return "{}"};b,_:=json.Marshal(l);return string(b)}
 func(s *Store) Record(ctx context.Context,device,group string,o model.Observation)error{
  tx,e:=s.db.BeginTx(ctx,nil);if e!=nil{return e};defer tx.Rollback()

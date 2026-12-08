@@ -70,3 +70,17 @@ jobs:
         - netmon_interface_tx_jabbers_packets_rate
         - netmon_interface_rx_collisions_packets_rate
         - netmon_interface_tx_collisions_packets_rate
+        - netmon_dns_queries
+        - netmon_dns_blocked_filtering
+        - netmon_dns_block_ratio
+        - netmon_dns_avg_processing_ms
+        - netmon_dns_running
+        - netmon_dns_protection_enabled
+        - netmon_dns_nodes_configured
+        - netmon_dns_nodes_online
+        - netmon_dns_nodes_covered
+        - netmon_dns_cluster_complete
+        - netmon_dns_window_seconds
+        - netmon_dns_safebrowsing
+        - netmon_dns_safesearch
+        - netmon_dns_parental
