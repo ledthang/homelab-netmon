@@ -35,7 +35,8 @@ class HTTPTests(unittest.TestCase):
         self.assertEqual(body["result"]["protocolVersion"], "2025-11-25")
         status, body = self.request(payload={"jsonrpc":"2.0","id":2,"method":"tools/list"})
         self.assertEqual(status, 200)
-        self.assertEqual(len(body["result"]["tools"]), 7)
+        self.assertEqual(len(body["result"]["tools"]), 8)
+        self.assertIn("operational_context", {t["name"] for t in body["result"]["tools"]})
 
     def test_notification(self):
         self.assertEqual(self.request(payload={"jsonrpc":"2.0","method":"notifications/initialized"}), (202,None))
