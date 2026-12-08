@@ -776,3 +776,343 @@ template:
               name: value
               options:
                 float: true
+
+    - family: Suricata
+      metrics:
+        - netmon_suricata_up
+        - netmon_suricata_uptime
+        - netmon_suricata_flow_memory
+        - netmon_suricata_tcp_memory
+        - netmon_suricata_reassembly_memory
+        - netmon_suricata_rules_loaded
+        - netmon_suricata_rules_failed
+        - netmon_suricata_capture_packets_rate
+        - netmon_suricata_capture_packets_rate_worker
+        - netmon_suricata_capture_drops_rate
+        - netmon_suricata_capture_drops_rate_worker
+        - netmon_suricata_throughput_bps
+        - netmon_suricata_throughput_bps_worker
+        - netmon_suricata_decoded_packets_rate
+        - netmon_suricata_decoded_packets_rate_worker
+        - netmon_suricata_capture_errors_rate
+        - netmon_suricata_capture_errors_rate_worker
+        - netmon_suricata_alerts_rate
+        - netmon_suricata_suppressed_alerts_rate
+        - netmon_suricata_alert_overflow_rate
+        - netmon_suricata_new_flows_rate
+        - netmon_suricata_reassembly_gaps_rate
+        - netmon_suricata_tcp_session_memcap_drops_rate
+        - netmon_suricata_tcp_segment_memcap_drops_rate
+        - netmon_suricata_emergency_events_rate
+        - netmon_suricata_protocol_flows_rate
+        - netmon_suricata_capture_drop_ratio
+        - netmon_suricata_capture_drop_ratio_worker
+      charts:
+        - title: Suricata up
+          context: suricata_up
+          units: 'state'
+          algorithm: absolute
+          instances:
+            by_labels: [device]
+          dimensions:
+            - selector: netmon_suricata_up
+              name: value
+              options:
+                float: true
+        - title: Suricata uptime
+          context: suricata_uptime
+          units: 'seconds'
+          algorithm: absolute
+          instances:
+            by_labels: [device]
+          dimensions:
+            - selector: netmon_suricata_uptime
+              name: value
+              options:
+                float: true
+        - title: Suricata flow memory
+          context: suricata_flow_memory
+          units: 'bytes'
+          algorithm: absolute
+          instances:
+            by_labels: [device]
+          dimensions:
+            - selector: netmon_suricata_flow_memory
+              name: value
+              options:
+                float: true
+        - title: Suricata tcp memory
+          context: suricata_tcp_memory
+          units: 'bytes'
+          algorithm: absolute
+          instances:
+            by_labels: [device]
+          dimensions:
+            - selector: netmon_suricata_tcp_memory
+              name: value
+              options:
+                float: true
+        - title: Suricata reassembly memory
+          context: suricata_reassembly_memory
+          units: 'bytes'
+          algorithm: absolute
+          instances:
+            by_labels: [device]
+          dimensions:
+            - selector: netmon_suricata_reassembly_memory
+              name: value
+              options:
+                float: true
+        - title: Suricata rules loaded
+          context: suricata_rules_loaded
+          units: 'rules'
+          algorithm: absolute
+          instances:
+            by_labels: [device, id]
+          dimensions:
+            - selector: netmon_suricata_rules_loaded
+              name: value
+              options:
+                float: true
+        - title: Suricata rules failed
+          context: suricata_rules_failed
+          units: 'rules'
+          algorithm: absolute
+          instances:
+            by_labels: [device, id]
+          dimensions:
+            - selector: netmon_suricata_rules_failed
+              name: value
+              options:
+                float: true
+        - title: Suricata capture packets rate
+          context: suricata_capture_packets_rate
+          units: 'packets/s'
+          algorithm: absolute
+          instances:
+            by_labels: [device]
+          dimensions:
+            - selector: netmon_suricata_capture_packets_rate
+              name: value
+              options:
+                float: true
+        - title: Suricata capture packets rate worker
+          context: suricata_capture_packets_rate_worker
+          units: 'packets/s'
+          algorithm: absolute
+          instances:
+            by_labels: [device, thread]
+          dimensions:
+            - selector: netmon_suricata_capture_packets_rate_worker
+              name: value
+              options:
+                float: true
+        - title: Suricata capture drops rate
+          context: suricata_capture_drops_rate
+          units: 'packets/s'
+          algorithm: absolute
+          instances:
+            by_labels: [device]
+          dimensions:
+            - selector: netmon_suricata_capture_drops_rate
+              name: value
+              options:
+                float: true
+        - title: Suricata capture drops rate worker
+          context: suricata_capture_drops_rate_worker
+          units: 'packets/s'
+          algorithm: absolute
+          instances:
+            by_labels: [device, thread]
+          dimensions:
+            - selector: netmon_suricata_capture_drops_rate_worker
+              name: value
+              options:
+                float: true
+        - title: Suricata throughput bps
+          context: suricata_throughput_bps
+          units: 'bits/s'
+          algorithm: absolute
+          instances:
+            by_labels: [device]
+          dimensions:
+            - selector: netmon_suricata_throughput_bps
+              name: value
+              options:
+                float: true
+        - title: Suricata throughput bps worker
+          context: suricata_throughput_bps_worker
+          units: 'bits/s'
+          algorithm: absolute
+          instances:
+            by_labels: [device, thread]
+          dimensions:
+            - selector: netmon_suricata_throughput_bps_worker
+              name: value
+              options:
+                float: true
+        - title: Suricata decoded packets rate
+          context: suricata_decoded_packets_rate
+          units: 'packets/s'
+          algorithm: absolute
+          instances:
+            by_labels: [device]
+          dimensions:
+            - selector: netmon_suricata_decoded_packets_rate
+              name: value
+              options:
+                float: true
+        - title: Suricata decoded packets rate worker
+          context: suricata_decoded_packets_rate_worker
+          units: 'packets/s'
+          algorithm: absolute
+          instances:
+            by_labels: [device, thread]
+          dimensions:
+            - selector: netmon_suricata_decoded_packets_rate_worker
+              name: value
+              options:
+                float: true
+        - title: Suricata capture errors rate
+          context: suricata_capture_errors_rate
+          units: 'errors/s'
+          algorithm: absolute
+          instances:
+            by_labels: [device]
+          dimensions:
+            - selector: netmon_suricata_capture_errors_rate
+              name: value
+              options:
+                float: true
+        - title: Suricata capture errors rate worker
+          context: suricata_capture_errors_rate_worker
+          units: 'errors/s'
+          algorithm: absolute
+          instances:
+            by_labels: [device, thread]
+          dimensions:
+            - selector: netmon_suricata_capture_errors_rate_worker
+              name: value
+              options:
+                float: true
+        - title: Suricata alerts rate
+          context: suricata_alerts_rate
+          units: 'alerts/s'
+          algorithm: absolute
+          instances:
+            by_labels: [device]
+          dimensions:
+            - selector: netmon_suricata_alerts_rate
+              name: value
+              options:
+                float: true
+        - title: Suricata suppressed alerts rate
+          context: suricata_suppressed_alerts_rate
+          units: 'alerts/s'
+          algorithm: absolute
+          instances:
+            by_labels: [device]
+          dimensions:
+            - selector: netmon_suricata_suppressed_alerts_rate
+              name: value
+              options:
+                float: true
+        - title: Suricata alert overflow rate
+          context: suricata_alert_overflow_rate
+          units: 'events/s'
+          algorithm: absolute
+          instances:
+            by_labels: [device]
+          dimensions:
+            - selector: netmon_suricata_alert_overflow_rate
+              name: value
+              options:
+                float: true
+        - title: Suricata new flows rate
+          context: suricata_new_flows_rate
+          units: 'flows/s'
+          algorithm: absolute
+          instances:
+            by_labels: [device]
+          dimensions:
+            - selector: netmon_suricata_new_flows_rate
+              name: value
+              options:
+                float: true
+        - title: Suricata reassembly gaps rate
+          context: suricata_reassembly_gaps_rate
+          units: 'events/s'
+          algorithm: absolute
+          instances:
+            by_labels: [device]
+          dimensions:
+            - selector: netmon_suricata_reassembly_gaps_rate
+              name: value
+              options:
+                float: true
+        - title: Suricata tcp session memcap drops rate
+          context: suricata_tcp_session_memcap_drops_rate
+          units: 'events/s'
+          algorithm: absolute
+          instances:
+            by_labels: [device]
+          dimensions:
+            - selector: netmon_suricata_tcp_session_memcap_drops_rate
+              name: value
+              options:
+                float: true
+        - title: Suricata tcp segment memcap drops rate
+          context: suricata_tcp_segment_memcap_drops_rate
+          units: 'events/s'
+          algorithm: absolute
+          instances:
+            by_labels: [device]
+          dimensions:
+            - selector: netmon_suricata_tcp_segment_memcap_drops_rate
+              name: value
+              options:
+                float: true
+        - title: Suricata emergency events rate
+          context: suricata_emergency_events_rate
+          units: 'events/s'
+          algorithm: absolute
+          instances:
+            by_labels: [device]
+          dimensions:
+            - selector: netmon_suricata_emergency_events_rate
+              name: value
+              options:
+                float: true
+        - title: Suricata protocol flows rate
+          context: suricata_protocol_flows_rate
+          units: 'flows/s'
+          algorithm: absolute
+          instances:
+            by_labels: [device, app]
+          dimensions:
+            - selector: netmon_suricata_protocol_flows_rate
+              name: value
+              options:
+                float: true
+        - title: Suricata capture drop ratio
+          context: suricata_capture_drop_ratio
+          units: '%'
+          algorithm: absolute
+          instances:
+            by_labels: [device]
+          dimensions:
+            - selector: netmon_suricata_capture_drop_ratio
+              name: value
+              options:
+                float: true
+        - title: Suricata capture drop ratio worker
+          context: suricata_capture_drop_ratio_worker
+          units: '%'
+          algorithm: absolute
+          instances:
+            by_labels: [device, thread]
+          dimensions:
+            - selector: netmon_suricata_capture_drop_ratio_worker
+              name: value
+              options:
+                float: true

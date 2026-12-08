@@ -26,12 +26,13 @@ import (
  "github.com/ledthang/homelab-netmon/internal/adapters/mikrotik"
  "github.com/ledthang/homelab-netmon/internal/adapters/se109p"
  "github.com/ledthang/homelab-netmon/internal/adapters/adguardhome"
+ "github.com/ledthang/homelab-netmon/internal/adapters/suricata"
  "github.com/ledthang/homelab-netmon/internal/core"
  "github.com/ledthang/homelab-netmon/internal/model"
  "github.com/ledthang/homelab-netmon/internal/transport/snmp"
 )
 var version="dev"
-type device struct{ID,Adapter,Host,CommunityFile,Endpoint,Username,PasswordFile string;WindowHours int;Port uint16; CiscoEnrichment, ArubaEnrichment, MikroTikEnrichment bool}
+type device struct{ID,Adapter,Host,CommunityFile,Endpoint,Username,PasswordFile,CaptureMode string;WindowHours int;Port uint16; CiscoEnrichment, ArubaEnrichment, MikroTikEnrichment bool}
 type clusterConfig struct{ID string;Members []string;WindowHours int}
 type config struct{Clusters []clusterConfig;Listen string;Devices []device; HistoryPath string; RetentionDays int; DisableHistory bool}
 func load(path string)(config,error){
@@ -43,6 +44,7 @@ func open(d device)(adapter.Adapter,error){
  for _,name:=range []string{"generic","mikrotik","cisco","aruba"}{n:=name;_ = r.Register(n,func()(adapter.Adapter,error){if d.Host==""||d.CommunityFile==""{return nil,fmt.Errorf("host and community file required")};b,e:=os.ReadFile(d.CommunityFile);if e!=nil{return nil,fmt.Errorf("cannot read community file")};secret:=strings.TrimRight(string(b),"\r\n");if secret==""{return nil,fmt.Errorf("empty community")};a:=&generic.Adapter{ID:d.ID,Reader:snmp.Client{Host:d.Host,Port:d.Port,Community:secret}};switch n{case "mikrotik":return &mikrotik.Adapter{Adapter:a,Enrichment:d.MikroTikEnrichment},nil;case "cisco":return &cisco.Adapter{Adapter:a,Enrichment:d.CiscoEnrichment},nil;case "aruba":return &aruba.Adapter{Adapter:a,Enrichment:d.ArubaEnrichment},nil};return a,nil})}
  _=r.Register("se109p",func()(adapter.Adapter,error){if d.Endpoint==""{return nil,fmt.Errorf("endpoint required")};return &se109p.Adapter{ID:d.ID,Endpoint:d.Endpoint},nil})
  _=r.Register("adguardhome",func()(adapter.Adapter,error){b,e:=os.ReadFile(d.PasswordFile);if e!=nil{return nil,fmt.Errorf("cannot read AGH password file")};return adguardhome.New(d.ID,d.Endpoint,d.Username,strings.TrimRight(string(b),"\r\n"),d.WindowHours)})
+ _=r.Register("suricata",func()(adapter.Adapter,error){return suricata.New(d.ID,d.Endpoint,d.CaptureMode)})
  return r.Open(d.Adapter)
 }
 type state struct{Adapter string;Cache *core.Cache;A adapter.Adapter}

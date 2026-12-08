@@ -85,3 +85,31 @@ jobs:
         - netmon_dns_safesearch
         - netmon_dns_parental
         - netmon_dns_window_avg_qps
+        - netmon_suricata_up
+        - netmon_suricata_uptime
+        - netmon_suricata_flow_memory
+        - netmon_suricata_tcp_memory
+        - netmon_suricata_reassembly_memory
+        - netmon_suricata_rules_loaded
+        - netmon_suricata_rules_failed
+        - netmon_suricata_capture_packets_rate
+        - netmon_suricata_capture_packets_rate_worker
+        - netmon_suricata_capture_drops_rate
+        - netmon_suricata_capture_drops_rate_worker
+        - netmon_suricata_throughput_bps
+        - netmon_suricata_throughput_bps_worker
+        - netmon_suricata_decoded_packets_rate
+        - netmon_suricata_decoded_packets_rate_worker
+        - netmon_suricata_capture_errors_rate
+        - netmon_suricata_capture_errors_rate_worker
+        - netmon_suricata_alerts_rate
+        - netmon_suricata_suppressed_alerts_rate
+        - netmon_suricata_alert_overflow_rate
+        - netmon_suricata_new_flows_rate
+        - netmon_suricata_reassembly_gaps_rate
+        - netmon_suricata_tcp_session_memcap_drops_rate
+        - netmon_suricata_tcp_segment_memcap_drops_rate
+        - netmon_suricata_emergency_events_rate
+        - netmon_suricata_protocol_flows_rate
+        - netmon_suricata_capture_drop_ratio
+        - netmon_suricata_capture_drop_ratio_worker
