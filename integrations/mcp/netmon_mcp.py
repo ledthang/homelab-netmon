@@ -157,7 +157,11 @@ def historical_context(ids, seconds=900, points=60):
         try:
             result = get(NETDATA, "/api/v1/data", {
                 "chart": cid, "after": start, "before": end,
-                "points": points, "format": "json", "group": "average"
+                "points": points, "format": "json", "group": "average",
+                # Netdata aligns grouped timestamps to wall-clock boundaries by
+                # default. That can move samples outside the requested window
+                # and make otherwise valid history fail our strict bounds check.
+                "options": "unaligned"
             }, timeout=3)
             labels = result["labels"]
             rows = result["data"]
