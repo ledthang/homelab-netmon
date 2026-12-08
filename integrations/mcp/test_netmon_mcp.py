@@ -236,6 +236,66 @@ class TestBridge(unittest.TestCase):
         self.assertEqual(result["charts"][0]["data"], [])
         self.assertEqual(result["charts"][0]["populated_rows"], 0)
 
+    def test_operational_context_jsonrpc_handler_with_mocked_upstreams(self):
+        import time
+        from datetime import datetime, timezone
+
+        chart_id = "netmon.suricata.capture"
+        chart = {"context": "prometheus.netmon.suricata", "units": "bytes/s"}
+        collected_at = datetime.now(timezone.utc).isoformat()
+        snapshot = {"sensor": {"Adapter": "suricata", "Groups": {
+            "sensor": {
+                "Healthy": True,
+                "LastSuccess": collected_at,
+                "Attempts": 1,
+                "Errors": 0,
+                "Observation": {
+                    "CollectedAt": collected_at,
+                    "Metrics": [
+                        {"Name": "suricata_up", "Kind": "gauge", "Integer": 1},
+                    ],
+                },
+            },
+        }}}
+
+        def mocked_upstream(base, path, params=None, timeout=12):
+            if base == m.BASE and path == "/api/v1/snapshot":
+                return snapshot
+            if base == m.NETDATA and path == "/api/v1/alarms?all":
+                return {"alarms": {}}
+            if base == m.NETDATA and path == "/api/v1/charts":
+                return {"charts": {chart_id: chart}}
+            if base == m.NETDATA and path == "/api/v1/data":
+                self.assertEqual(params["options"], "unaligned")
+                return {"labels": ["time", "value"], "data": [
+                    [params["before"], None],
+                    [params["after"] + 60, None],
+                ]}
+            self.fail(f"Unexpected upstream request: {base}{path}")
+
+        request = {
+            "jsonrpc": "2.0",
+            "id": 42,
+            "method": "tools/call",
+            "params": {
+                "name": "operational_context",
+                "arguments": {"charts": [chart_id], "seconds": 600, "points": 30},
+            },
+        }
+        with patch.object(m, "get", side_effect=mocked_upstream):
+            response = m.response(request)
+
+        self.assertEqual(response["id"], 42)
+        self.assertNotIn("error", response)
+        payload = json.loads(response["result"]["content"][0]["text"])
+        self.assertTrue(payload["history"]["complete"])
+        self.assertEqual(payload["history"]["charts"][0]["status"], "ok")
+        self.assertEqual(payload["history"]["charts"][0]["populated_rows"], 0)
+        self.assertTrue(all(row[1] is None for row in payload["history"]["charts"][0]["data"]))
+        self.assertEqual(len(payload["history"]["charts"][0]["data"]), 2)
+        self.assertTrue(payload["groups"][0]["fresh"])
+        self.assertEqual(payload["active_alarms"], [])
+
     def test_context_history_dispatch(self):
         with patch.object(m,"context_bundle",return_value={"groups":[]}), patch.object(m,"historical_context",return_value={"complete":True}) as h:
             self.assertTrue(m.call("operational_context",{"charts":["a"],"seconds":60,"points":10})["history"]["complete"])
