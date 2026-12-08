@@ -9,7 +9,7 @@ class TestBridge(unittest.TestCase):
         self.assertEqual(r["result"]["protocolVersion"],"2025-03-26")
     def test_tools(self):
         r=m.response({"jsonrpc":"2.0","id":2,"method":"tools/list"})
-        self.assertEqual(len(r["result"]["tools"]),7)
+        self.assertEqual(len(r["result"]["tools"]),8)
         self.assertTrue(all(t["annotations"]["readOnlyHint"] for t in r["result"]["tools"]))
     def test_dns_statistics(self):
         with patch.object(m,"get",return_value={"Device":"dns"}) as g:
@@ -27,6 +27,33 @@ class TestBridge(unittest.TestCase):
             self.assertEqual(op.call_args.args[0].full_url, m.NETDATA + "/api/v1/alarms?all")
             self.assertEqual([a["status"] for a in result], ["CLEAR", "WARNING"])
             self.assertEqual(len(result), 2)
+    def test_operational_context(self):
+        from datetime import datetime, timezone
+        now = datetime(2025, 1, 1, tzinfo=timezone.utc)
+        def state(stamp, healthy=True):
+            return {"Healthy": healthy, "Observation": {"CollectedAt": stamp, "Metrics": [
+                {"Name":"suricata_up","Kind":"gauge","Integer":1,"Unit":"state"},
+                {"Name":"private_detail","Kind":"gauge","Integer":42},
+                {"Name":"suricata_alerts_rate","Kind":"gauge","Number":0.5}
+            ]}}
+        data = {"sensor":{"Adapter":"suricata","Groups":{
+            "sensor":state("2025-01-01T00:00:00Z"),
+            "dns":state("2024-12-31T23:00:00Z"),
+            "status":state("2025-01-01T00:00:00Z", False)
+        }}}
+        result = m.operational_context(data, None, now)
+        self.assertIsNone(result["active_alarms"])
+        groups = {g["group"]:g for g in result["groups"]}
+        self.assertTrue(groups["sensor"]["fresh"])
+        self.assertEqual(len(groups["sensor"]["metrics"]), 2)
+        self.assertFalse(groups["dns"]["fresh"])
+        self.assertEqual(groups["dns"]["metrics"], [])
+        self.assertFalse(groups["status"]["fresh"])
+        self.assertEqual(m.operational_context(data, [], now, "missing")["groups"], [])
+    def test_context_dispatch(self):
+        with patch.object(m, "context_bundle", return_value={"groups":[]}) as bundle:
+            self.assertEqual(m.call("operational_context", {"device":"sensor"}), {"groups":[]})
+            bundle.assert_called_once_with("sensor")
     def test_history_allowlist(self):
         with patch.object(m,"charts",return_value={}):
             with self.assertRaises(ValueError): m.call("chart_history",{"chart":"system.cpu"})

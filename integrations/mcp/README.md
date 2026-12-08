@@ -60,3 +60,7 @@ Tests: python3 -m unittest discover -s integrations/mcp -v. HTTPS tool discovery
 ### Alarm visibility
 
 Netdata API v1 expects the bare `/api/v1/alarms?all` query flag for all alarm states. Version 0.3.1 corrects the request used by `list_alarms` and `network_health`. Both include CLEAR and active Netmon alarms. Upgrade the MCP modules from the matching release and restart the service; preserve authentication configuration.
+
+## Operational context (development)
+
+See [operational context](../../docs/correlation.md) for the eighth read-only tool, freshness semantics and limitations.

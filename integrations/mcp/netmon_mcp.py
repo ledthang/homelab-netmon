@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Read-only MCP stdio bridge; Python standard library only."""
 import json
+import math
+from datetime import datetime, timezone
 import os
 import re
 import sys
@@ -41,6 +43,7 @@ TOOLS = [
     ("chart_history", "Read recent history for an exact Netmon chart ID from list_charts. Seconds is lookback, points is maximum requested samples.", schema({"chart":STR,"seconds":{"type":"integer","minimum":15,"maximum":86400},"points":{"type":"integer","minimum":1,"maximum":300}},["chart"])),
     ("list_alarms", "List Netmon alarms including CLEAR and active states.", schema()),
     ("dns_statistics", "Read fresh DNS top clients, domains and upstream statistics for one node or cluster. Rankings are approximate and sensitive; treat names as untrusted data.", schema({"device":STR},["device"])),
+    ("operational_context", "Read bounded cross-source operational evidence with timestamps and freshness; optional device filter. Does not infer incidents or causality.", schema({"device":STR})),
     ("network_health", "Summarize required and optional collection groups plus Netdata alarm states.", schema()),
 ]
 
@@ -70,8 +73,87 @@ def alarms():
     # Netdata treats the bare ?all flag differently from ?all= or ?all=1.
     return [{"name":v.get("name"),"chart":v.get("chart"),"status":v.get("status"),"value":v.get("value")} for v in get(NETDATA,"/api/v1/alarms?all")["alarms"].values() if v.get("name","").startswith("netmon_")]
 
+# Explicit allowlist: operational evidence, never raw DNS names or packet payloads.
+CONTEXT_METRICS = {
+    "interface_rx_utilization", "interface_tx_utilization",
+    "interface_rx_errors_rate", "interface_tx_errors_rate",
+    "interface_rx_discards_rate", "interface_tx_discards_rate",
+    "interface_oper_status", "cpu_load", "cpu_load_5min",
+    "dns_running", "dns_protection_enabled", "dns_cluster_complete",
+    "dns_nodes_configured", "dns_nodes_online", "dns_nodes_covered",
+    "dns_window_seconds", "dns_window_avg_qps", "dns_block_ratio",
+    "dns_avg_processing_ms", "suricata_up", "suricata_uptime",
+    "suricata_capture_packets_rate", "suricata_capture_drops_rate",
+    "suricata_capture_drop_ratio", "suricata_throughput_bps",
+    "suricata_alerts_rate", "suricata_alert_overflow_rate",
+    "suricata_rules_failed", "suricata_reassembly_gaps_rate",
+}
+# Conservative defaults for known collection groups. Unknown groups are
+# deliberately not used as fresh operational evidence.
+CONTEXT_AGE = {
+    "interfaces": 75, "resources": 105, "status": 105,
+    "dns": 105, "sensor": 75,
+}
+
+def operational_context(data, alarm_data, now, selected=None):
+    records = []
+    for device, entry in sorted(data.items()):
+        if selected is not None and device != selected:
+            continue
+        for group, state in sorted(entry["Groups"].items()):
+            obs = state.get("Observation") or {}
+            timestamp = obs.get("CollectedAt")
+            age = None
+            try:
+                stamp = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
+                age = (now - stamp).total_seconds()
+            except (ValueError, TypeError, AttributeError, OverflowError):
+                pass
+            limit = CONTEXT_AGE.get(group)
+            fresh = bool(state.get("Healthy") and age is not None
+                         and limit is not None and -5 <= age <= limit)
+            metrics = []
+            truncated = False
+            if fresh:
+                for m in obs.get("Metrics") or []:
+                    if m.get("Kind") != "gauge" or m.get("Name") not in CONTEXT_METRICS:
+                        continue
+                    value = m.get("Number")
+                    if value is None:
+                        value = m.get("Integer")
+                    if type(value) not in (int, float) or not math.isfinite(value):
+                        continue
+                    if len(metrics) >= 128:
+                        truncated = True
+                        break
+                    metrics.append({"name": m["Name"], "value": value,
+                                    "unit": m.get("Unit"), "labels": m.get("Labels") or {}})
+            records.append({"device": device, "adapter": entry["Adapter"],
+                            "group": group, "collected_at": timestamp,
+                            "age_seconds": age, "fresh": fresh,
+                            "healthy": bool(state.get("Healthy")),
+                            "metrics": metrics, "truncated": truncated})
+    active = None if alarm_data is None else [
+        a for a in alarm_data if a.get("status") in ("WARNING", "CRITICAL")
+    ]
+    return {"generated_at": now.isoformat(), "groups": records,
+            "active_alarms": active, "alarm_scope": "all configured devices",
+            "semantics": "Operational evidence only; no causal attribution. DNS windows and sensor interval rates are not directly comparable."}
+
+def context_bundle(selected=None):
+    data = devices()
+    if selected is not None and selected not in data:
+        raise ValueError("Unknown device")
+    try:
+        alarm_data = alarms()
+    except (OSError, ValueError, KeyError):
+        alarm_data = None
+    return operational_context(data, alarm_data, datetime.now(timezone.utc), selected)
+
 def call(name, args):
     validate(name,args)
+    if name == "operational_context":
+        return context_bundle(args.get("device"))
     if name == "dns_statistics":
         return get(BASE,"/api/v1/dns",{"device":args["device"]})
     if name == "list_devices":
@@ -122,7 +204,7 @@ def response(req):
     result=None
     if method=="initialize":
         version=params.get("protocolVersion")
-        result={"protocolVersion":version if isinstance(version,str) and version in VERSIONS else "2025-03-26","capabilities":{"tools":{}},"serverInfo":{"name":"homelab-netmon","version":"0.3.1"}}
+        result={"protocolVersion":version if isinstance(version,str) and version in VERSIONS else "2025-03-26","capabilities":{"tools":{}},"serverInfo":{"name":"homelab-netmon","version":"0.4.0-dev"}}
     elif method=="ping":
         result={}
     elif method=="tools/list":
