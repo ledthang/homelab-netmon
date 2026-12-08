@@ -19,8 +19,10 @@ func (c *Cache) Update(group string, at time.Time, obs model.Observation, err er
  g := c.groups[group]
  g.Attempts++
  g.LastAttempt = at
+ wasHealthy := g.Healthy
  g.Healthy = err == nil
  if err != nil { g.Errors++ } else {
+  if wasHealthy && g.Observation != nil { obs=DeriveRates(*g.Observation,obs) }
   g.LastSuccess = obs.CollectedAt
   g.Observation = &obs
  }

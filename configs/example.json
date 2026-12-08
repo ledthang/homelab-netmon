@@ -1,4 +1,6 @@
 {
+  "HistoryPath": "/var/lib/netmon/history.db",
+  "RetentionDays": 7,
   "Listen": "127.0.0.1:9877",
   "Devices": [
     {"ID":"router","Adapter":"mikrotik","Host":"192.0.2.10","CommunityFile":"/etc/netmon/snmp-community"},

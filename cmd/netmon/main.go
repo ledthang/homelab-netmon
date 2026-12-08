@@ -12,6 +12,10 @@ import (
  "os/signal"
  "strings"
  "sync"
+ "strconv"
+ "path/filepath"
+ "github.com/ledthang/homelab-netmon/internal/storage"
+ "github.com/ledthang/homelab-netmon/internal/storage/sqlite"
  "syscall"
  "time"
  "github.com/ledthang/homelab-netmon/internal/adapter"
@@ -26,10 +30,10 @@ import (
 )
 var version="dev"
 type device struct{ID,Adapter,Host,CommunityFile,Endpoint string;Port uint16}
-type config struct{Listen string;Devices []device}
+type config struct{Listen string;Devices []device; HistoryPath string; RetentionDays int; DisableHistory bool}
 func load(path string)(config,error){
  var c config;f,e:=os.Open(path);if e!=nil{return c,e};defer f.Close();b,e:=io.ReadAll(io.LimitReader(f,1048577));if e!=nil||len(b)>1048576{return c,fmt.Errorf("invalid config size")}
- d:=json.NewDecoder(strings.NewReader(string(b)));d.DisallowUnknownFields();if e=d.Decode(&c);e!=nil{return c,e};if d.Decode(new(any))!=io.EOF{return c,fmt.Errorf("trailing config data")};if c.Listen==""{c.Listen="127.0.0.1:9877"};if len(c.Devices)==0||len(c.Devices)>64{return c,fmt.Errorf("expected 1–64 devices")};return c,nil
+ d:=json.NewDecoder(strings.NewReader(string(b)));d.DisallowUnknownFields();if e=d.Decode(&c);e!=nil{return c,e};if d.Decode(new(any))!=io.EOF{return c,fmt.Errorf("trailing config data")};if c.Listen==""{c.Listen="127.0.0.1:9877"};if len(c.Devices)==0||len(c.Devices)>64{return c,fmt.Errorf("expected 1–64 devices")};if c.HistoryPath==""{c.HistoryPath="/var/lib/netmon/history.db"};if c.RetentionDays==0{c.RetentionDays=7};if c.RetentionDays<1||c.RetentionDays>90{return c,fmt.Errorf("retention must be 1–90 days")};return c,nil
 }
 func open(d device)(adapter.Adapter,error){
  var r core.Registry
@@ -42,10 +46,14 @@ func main(){
  p:=flag.String("config","config.json","configuration file");v:=flag.Bool("version",false,"print version");flag.Parse();if *v{fmt.Println(version);return}
  cfg,e:=load(*p);if e!=nil{log.Fatal(e)};states:=map[string]state{}
  for _,d:=range cfg.Devices{if d.ID==""{log.Fatal("device ID required")};if _,ok:=states[d.ID];ok{log.Fatal("duplicate device ID")};a,e:=open(d);if e!=nil{log.Fatal(e)};states[d.ID]=state{d.Adapter,&core.Cache{},a}}
+ var history storage.Store
+ if !cfg.DisableHistory{if e=os.MkdirAll(filepath.Dir(cfg.HistoryPath),0700);e!=nil{log.Fatal("cannot create history directory")};history,e=sqlite.Open(cfg.HistoryPath);if e!=nil{log.Fatal("cannot open history database: ",e)};defer history.Close()}
  ctx,stop:=signal.NotifyContext(context.Background(),os.Interrupt,syscall.SIGTERM);defer stop();slots:=make(chan struct{},3);var wg sync.WaitGroup
- for _,s:=range states{wg.Add(1);go func(s state){defer wg.Done();defer s.A.Close();_ = core.Run(ctx,s.A,s.Cache,slots,45*time.Second)}(s)}
+ for id,s:=range states{wg.Add(1);go func(id string,s state){defer wg.Done();defer s.A.Close();if e:=core.Run(ctx,s.A,s.Cache,slots,45*time.Second,func(group string,o model.Observation){if history==nil{return};hctx,cancel:=context.WithTimeout(ctx,5*time.Second);defer cancel();if e:=history.Record(hctx,id,group,o);e!=nil&&ctx.Err()==nil{log.Printf("history write failed: %v",e)}});e!=nil&&ctx.Err()==nil{log.Printf("collector stopped: %v",e)}}(id,s)}
+ if history!=nil{wg.Add(1);go func(){defer wg.Done();ticker:=time.NewTicker(15*time.Minute);defer ticker.Stop();for{pctx,cancel:=context.WithTimeout(ctx,30*time.Second);e:=history.Prune(pctx,time.Now().Add(-time.Duration(cfg.RetentionDays)*24*time.Hour));cancel();if e!=nil&&ctx.Err()==nil{log.Printf("history prune failed: %v",e)};select{case <-ctx.Done():return;case <-ticker.C:}}}()}
  mux:=http.NewServeMux();mux.HandleFunc("/api/v1/snapshot",func(w http.ResponseWriter,r *http.Request){if r.Method!=http.MethodGet{w.WriteHeader(405);return};type item struct{Adapter string;Groups map[string]model.GroupState};out:=map[string]item{};for k,s:=range states{out[k]=item{s.Adapter,s.Cache.Snapshot()}};w.Header().Set("Content-Type","application/json");_ = json.NewEncoder(w).Encode(out)})
  mux.HandleFunc("/healthz",func(w http.ResponseWriter,r *http.Request){for _,s:=range states{g:=s.Cache.Snapshot();for _,expected:=range s.A.Groups(){v,ok:=g[expected.Name];if !ok||!v.Healthy||time.Since(v.LastSuccess)>2*expected.Interval+45*time.Second{http.Error(w,"not ready",503);return}}};fmt.Fprintln(w,"ok")})
+ mux.HandleFunc("/api/v1/history",func(w http.ResponseWriter,r *http.Request){if r.Method!=http.MethodGet{w.WriteHeader(405);return};if history==nil{http.Error(w,"history disabled",503);return};v:=r.URL.Query();hours,e:=strconv.Atoi(v.Get("hours"));if e!=nil||hours<1||hours>24*cfg.RetentionDays{http.Error(w,"invalid hours",400);return};bucket,e:=strconv.Atoi(v.Get("bucket"));if e!=nil||bucket<1||bucket>86400||int64(hours)*3600/int64(bucket)>2000{http.Error(w,"invalid bucket",400);return};labels:=map[string]string{};if raw:=v.Get("labels");raw!=""{if len(raw)>2048||json.Unmarshal([]byte(raw),&labels)!=nil{http.Error(w,"invalid labels",400);return}};if _,ok:=states[v.Get("device")];!ok||v.Get("metric")==""{http.Error(w,"invalid device or metric",400);return};now:=time.Now().UTC();q:=storage.Query{Device:v.Get("device"),Metric:v.Get("metric"),Labels:labels,From:now.Add(-time.Duration(hours)*time.Hour),To:now,Bucket:time.Duration(bucket)*time.Second};qctx,cancel:=context.WithTimeout(r.Context(),5*time.Second);defer cancel();points,e:=history.Query(qctx,q);if e!=nil{http.Error(w,"history query failed",503);return};w.Header().Set("Content-Type","application/json");_ = json.NewEncoder(w).Encode(points)})
  server:=&http.Server{Addr:cfg.Listen,Handler:mux,ReadHeaderTimeout:5*time.Second,WriteTimeout:10*time.Second,IdleTimeout:30*time.Second}
  go func(){<-ctx.Done();c,cancel:=context.WithTimeout(context.Background(),5*time.Second);defer cancel();_ = server.Shutdown(c)}()
  if e=server.ListenAndServe();e!=nil&&e!=http.ErrServerClosed{log.Print(e)};stop();wg.Wait()

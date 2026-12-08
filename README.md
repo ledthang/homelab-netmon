@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/ledthang/homelab-netmon/actions/workflows/ci.yml/badge.svg)](https://github.com/ledthang/homelab-netmon/actions/workflows/ci.yml)
 
-Lightweight, modular network monitoring with extensible device adapters and SNMP telemetry. A self-hosted dashboard, history and alerting are planned.
+Lightweight, modular network monitoring with extensible device adapters and SNMP telemetry. Includes derived interface traffic rates and optional SQLite history; dashboard and alerting are planned.
 
 ## Development status
 
@@ -69,8 +69,24 @@ See [architecture](docs/architecture.md), [discovery](docs/discovery.md) and [ve
 
 ## Development
 
-Go 1.22+. Run go mod tidy, go vet ./... and go test -race ./.... History, traffic-rate derivation, alerting, SNMPv3 configuration and dashboard are not implemented yet.
+Go 1.22+. Run go mod tidy, go vet ./... and go test -race ./.... Alerting, SNMPv3 configuration and dashboard are not implemented yet.
 
 ## Security
 
 Only monitor devices you administer. SNMP v2c is unencrypted. Restrict management access and keep runtime inventory and credentials outside the repository. The read-only API has no authentication and defaults to loopback. Do not expose it directly to untrusted networks. Never commit raw discovery captures or private topology.
+
+## History
+
+Default database: /var/lib/netmon/history.db (systemd StateDirectory). Default retention: 7 days; set RetentionDays (1–90), HistoryPath, or DisableHistory in JSON. The history backend stores selected gauges, not every raw counter. SQL aggregation returns min/max/average/count per requested time bucket. Physical downsampling and a hard disk quota are not implemented. History failures are logged separately from collection health.
+
+Example:
+
+```sh
+curl -G http://127.0.0.1:9877/api/v1/history \\
+ --data-urlencode 'device=router' \\
+ --data-urlencode 'metric=interface_rx_rate' \\
+ --data-urlencode 'labels={"if_index":"1","interface":"ether1"}' \\
+ --data 'hours=1&bucket=60'
+```
+
+Rates are derived only across consecutive successful samples. Counter64 decreases and changed link/discontinuity metadata suppress rates. Counter32 fallback requires known speed and a sample interval that precludes multiple wraps; wrap inference is conditional, not proof of no reset. Missing rates are not zero. Mercury already reports instantaneous rates and is not converted to synthetic byte counters. Storage writes are batched per observation and duplicate upstream timestamps are ignored.
