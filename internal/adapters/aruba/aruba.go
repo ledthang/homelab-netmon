@@ -28,7 +28,7 @@ func radioMetrics(p []gosnmp.SnmpPDU)[]model.Metric{
   if !valid{continue}
   l:=map[string]string{"ap":strings.Join(mac,":"),"radio":s[7]}
   if s[0]=="6"&&x.Type==gosnmp.Integer{
-   n:=gosnmp.ToBigInt(x.Value);if n.IsInt64(){v:=n.Int64();if v>=-150&&v<=0{f:=float64(v);out=append(out,model.Metric{Name:"radio_noise_floor",Unit:"dBm",Kind:model.Gauge,Number:&f,Labels:l})}};continue
+   n:=gosnmp.ToBigInt(x.Value);if n.IsInt64(){v:=n.Int64();if v>0&&v<=150{v=-v};if v>=-150&&v<0{f:=float64(v);out=append(out,model.Metric{Name:"radio_noise_floor",Unit:"dBm",Kind:model.Gauge,Number:&f,Labels:l})}};continue
   }
   v,ok:=generic.Uint(x);if !ok{continue}
   name,unit:="",""
