@@ -95,6 +95,147 @@ class TestBridge(unittest.TestCase):
         self.assertTrue(all(result["after"] <= row[0] <= result["before"]
                             for row in history["data"]))
 
+    def test_operational_context_freshness_boundaries_and_missing_timestamp(self):
+        from datetime import datetime, timedelta, timezone
+
+        now = datetime(2025, 1, 1, tzinfo=timezone.utc)
+
+        def group(stamp, name):
+            return {
+                "Healthy": True,
+                "Observation": {
+                    "CollectedAt": stamp,
+                    "Metrics": [{"Name": "suricata_up", "Kind": "gauge", "Integer": 1}],
+                },
+            }
+
+        data = {
+            "sensor": {"Adapter": "suricata", "Groups": {
+                "sensor": group((now - timedelta(seconds=75)).isoformat(), "sensor"),
+            }},
+            "sensor_old": {"Adapter": "suricata", "Groups": {
+                "sensor": group((now - timedelta(seconds=75, microseconds=1)).isoformat(), "sensor"),
+            }},
+            "dns": {"Adapter": "adguardhome", "Groups": {
+                "dns": group((now - timedelta(seconds=105)).isoformat(), "dns"),
+            }},
+            "dns_old": {"Adapter": "adguardhome", "Groups": {
+                "dns": group((now - timedelta(seconds=105, microseconds=1)).isoformat(), "dns"),
+            }},
+            "missing": {"Adapter": "suricata", "Groups": {
+                "sensor": group(None, "sensor"),
+            }},
+            "future": {"Adapter": "suricata", "Groups": {
+                "sensor": group((now + timedelta(seconds=5)).isoformat(), "sensor"),
+            }},
+            "future_skewed": {"Adapter": "suricata", "Groups": {
+                "sensor": group((now + timedelta(seconds=5, microseconds=1)).isoformat(), "sensor"),
+            }},
+        }
+
+        result = m.operational_context(data, [], now)
+        groups = {(g["device"], g["group"]): g for g in result["groups"]}
+
+        self.assertTrue(groups[("sensor", "sensor")]["fresh"])
+        self.assertEqual(groups[("sensor", "sensor")]["age_seconds"], 75)
+        self.assertFalse(groups[("sensor_old", "sensor")]["fresh"])
+        self.assertEqual(groups[("sensor_old", "sensor")]["metrics"], [])
+
+        self.assertTrue(groups[("dns", "dns")]["fresh"])
+        self.assertEqual(groups[("dns", "dns")]["age_seconds"], 105)
+        self.assertFalse(groups[("dns_old", "dns")]["fresh"])
+        self.assertEqual(groups[("dns_old", "dns")]["metrics"], [])
+
+        self.assertFalse(groups[("missing", "sensor")]["fresh"])
+        self.assertIsNone(groups[("missing", "sensor")]["age_seconds"])
+        self.assertIsNone(groups[("missing", "sensor")]["collected_at"])
+        self.assertEqual(groups[("missing", "sensor")]["metrics"], [])
+
+        self.assertTrue(groups[("future", "sensor")]["fresh"])
+        self.assertFalse(groups[("future_skewed", "sensor")]["fresh"])
+        self.assertEqual(groups[("future_skewed", "sensor")]["metrics"], [])
+
+    def test_operational_context_unknown_group_is_not_fresh(self):
+        from datetime import datetime, timezone
+
+        now = datetime(2025, 1, 1, tzinfo=timezone.utc)
+        data = {"device": {"Adapter": "test", "Groups": {
+            "new_unmapped_group": {
+                "Healthy": True,
+                "Observation": {
+                    "CollectedAt": now.isoformat(),
+                    "Metrics": [{"Name": "suricata_up", "Kind": "gauge", "Integer": 1}],
+                },
+            },
+        }}}
+
+        result = m.operational_context(data, [], now)
+        group = result["groups"][0]
+        self.assertFalse(group["fresh"])
+        self.assertEqual(group["metrics"], [])
+
+    def test_history_preserves_consecutive_nulls_and_timestamp_gaps(self):
+        import time
+
+        start = int(time.time()) - 300
+        chart = {"context": "prometheus.netmon.test", "units": "bytes/s"}
+        # Deliberately unordered. The absent start+180 timestamp represents a
+        # missing bucket; consecutive null values must remain null.
+        upstream = {
+            "labels": ["time", "value"],
+            "data": [
+                [start + 240, None],
+                [start, 12.5],
+                [start + 120, None],
+                [start + 60, None],
+            ],
+        }
+
+        with patch.object(m, "charts", return_value={"test": chart}):
+            with patch.object(m, "get", return_value=upstream):
+                result = m.historical_context(["test"], 600, 30)
+
+        history = result["charts"][0]
+        self.assertTrue(result["complete"])
+        self.assertEqual(history["status"], "ok")
+        self.assertEqual(history["data"], [
+            [start, 12.5],
+            [start + 60, None],
+            [start + 120, None],
+            [start + 240, None],
+        ])
+        self.assertEqual(history["populated_rows"], 1)
+        # No zero-fill, interpolation, or synthetic row for the missing bucket.
+        self.assertNotIn([start + 60, 0], history["data"])
+        self.assertNotIn([start + 180, 0], history["data"])
+        self.assertNotIn([start + 180, None], history["data"])
+        self.assertEqual(len(history["data"]), len(upstream["data"]))
+
+    def test_history_missing_timestamp_marks_chart_unavailable(self):
+        chart = {"context": "prometheus.netmon.test", "units": "bytes/s"}
+        malformed = {"labels": ["time", "value"], "data": [[None, 10.0]]}
+
+        with patch.object(m, "charts", return_value={"test": chart}):
+            with patch.object(m, "get", return_value=malformed):
+                result = m.historical_context(["test"], 600, 30)
+
+        self.assertFalse(result["complete"])
+        self.assertEqual(result["charts"][0]["status"], "unavailable")
+        self.assertIsNone(result["charts"][0]["data"])
+
+    def test_empty_history_is_successful_but_has_no_populated_rows(self):
+        chart = {"context": "prometheus.netmon.test", "units": "bytes/s"}
+        empty = {"labels": ["time", "value"], "data": []}
+
+        with patch.object(m, "charts", return_value={"test": chart}):
+            with patch.object(m, "get", return_value=empty):
+                result = m.historical_context(["test"], 600, 30)
+
+        self.assertTrue(result["complete"])
+        self.assertEqual(result["charts"][0]["status"], "ok")
+        self.assertEqual(result["charts"][0]["data"], [])
+        self.assertEqual(result["charts"][0]["populated_rows"], 0)
+
     def test_context_history_dispatch(self):
         with patch.object(m,"context_bundle",return_value={"groups":[]}), patch.object(m,"historical_context",return_value={"complete":True}) as h:
             self.assertTrue(m.call("operational_context",{"charts":["a"],"seconds":60,"points":10})["history"]["complete"])
