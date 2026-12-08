@@ -84,3 +84,4 @@ jobs:
         - netmon_dns_safebrowsing
         - netmon_dns_safesearch
         - netmon_dns_parental
+        - netmon_dns_window_avg_qps

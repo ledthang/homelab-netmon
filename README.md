@@ -13,7 +13,7 @@ A lightweight, read-only network infrastructure monitor for homelabs. Collect SN
 - Independent collection groups, bounded concurrency, freshness-aware health and cached snapshots.
 - Optional SQLite history and Prometheus-compatible metrics.
 - Netdata dashboards and optional availability, utilization and environmental alarms; native Netdata Discord notifications.
-- Six read-only MCP tools over authenticated Streamable HTTP, with HTTPS terminated at a reverse proxy.
+- Seven read-only MCP tools over authenticated Streamable HTTP, with HTTPS terminated at a reverse proxy.
 - Native systemd deployment, Linux amd64/arm64 binaries and SHA256 checksums.
 
 ## Supported adapters
@@ -24,7 +24,7 @@ A lightweight, read-only network infrastructure monitor for homelabs. Collect SN
 | mikrotik | SNMP v2c | Generic + CPU/storage; optional DHCP and pool usage |
 | cisco | SNMP v2c | Generic + CPU/PoE budget; optional memory, temperature and per-port PSE |
 | aruba | SNMP v2c | Generic + optional radio clients, utilization, noise floor and state |
-| adguardhome | HTTPS JSON | DNS statistics and cached multi-node aggregation ([development guide](docs/adguardhome.md)) |
+| adguardhome | HTTPS JSON | DNS statistics and cached multi-node aggregation ([configuration guide](docs/adguardhome.md)) |
 | se109p | HTTP JSON | External collector: [SE109P Pro Exporter](https://github.com/ledthang/se109p-pro-exporter) |
 
 Install and configure [SE109P Pro Exporter](https://github.com/ledthang/se109p-pro-exporter) separately for Mercury switches. Netmon consumes its snapshot API. See [adapter configuration](docs/configuration.md) and [optional enrichment](docs/vendor-enrichment.md).
@@ -34,6 +34,7 @@ Install and configure [SE109P Pro Exporter](https://github.com/ledthang/se109p-p
 ```mermaid
 flowchart LR
     SNMP[SNMP devices] --> N[Netmon]
+    AGH[AdGuard Home nodes] --> N
     S[SE109P switch] --> E[SE109P exporter]
     E --> N
     N --> H[(Optional SQLite)]

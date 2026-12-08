@@ -13,6 +13,7 @@ func number(o *model.Observation,n string)(float64,bool){for _,m:=range o.Metric
 func(c *Cluster) Collect(_ context.Context,g string)(model.Observation,error){
  if g!="dns"{return model.Observation{},fmt.Errorf("unknown cluster group")}
  now:=time.Now().UTC();o:=model.Observation{CollectedAt:now}
+ var details []*Detail
  var queries,blocked,online,covered uint64;var weighted float64;latencyComplete:=true
  for _,m:=range c.Members{
   states:=m.Snapshot();status:=states["status"];s:=states["dns"]
@@ -20,14 +21,16 @@ func(c *Cluster) Collect(_ context.Context,g string)(model.Observation,error){
   if !fresh(s,now){continue};w,wok:=integer(s.Observation,"dns_window_seconds");q,qok:=integer(s.Observation,"dns_queries");b,bok:=integer(s.Observation,"dns_blocked_filtering")
   if !wok||w!=uint64(c.WindowHours)*3600||!qok||!bok||b>q{continue}
   if math.MaxUint64-queries<q||math.MaxUint64-blocked<b{return o,fmt.Errorf("cluster total overflow")}
-  queries+=q;blocked+=b;covered++
+  queries+=q;blocked+=b;covered++;if d,ok:=s.Observation.Detail.(*Detail);ok{details=append(details,d)}
   if q>0{v,ok:=number(s.Observation,"dns_avg_processing_ms");if !ok{latencyComplete=false}else{weighted+=v*float64(q)}}
  }
  total:=uint64(len(c.Members))
  o.Metrics=[]model.Metric{gauge("dns_nodes_configured","nodes",total),gauge("dns_nodes_online","nodes",online),gauge("dns_nodes_covered","nodes",covered),gauge("dns_cluster_complete","state",flag(total>0&&covered==total))}
  // Partial totals are omitted rather than silently falling when a node fails.
+ o.Detail=mergeDetails(details,c.WindowHours,total>0&&uint64(len(details))==total)
  if total>0&&covered==total{
   o.Metrics=append(o.Metrics,gauge("dns_window_seconds","seconds",uint64(c.WindowHours)*3600),gauge("dns_queries","queries",queries),gauge("dns_blocked_filtering","queries",blocked))
+  o.Metrics=append(o.Metrics,real("dns_window_avg_qps","queries/s",float64(queries)/float64(c.WindowHours*3600)))
   if queries>0{o.Metrics=append(o.Metrics,real("dns_block_ratio","percent",100*float64(blocked)/float64(queries)));if latencyComplete{o.Metrics=append(o.Metrics,real("dns_avg_processing_ms","milliseconds",weighted/float64(queries)))}}
  }
  return o,nil

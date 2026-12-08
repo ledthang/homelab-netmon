@@ -609,6 +609,7 @@ template:
         - netmon_dns_safebrowsing
         - netmon_dns_safesearch
         - netmon_dns_parental
+        - netmon_dns_window_avg_qps
       charts:
         - title: DNS Queries
           context: dns_queries
@@ -761,6 +762,17 @@ template:
             by_labels: [device]
           dimensions:
             - selector: netmon_dns_parental
+              name: value
+              options:
+                float: true
+        - title: DNS Window Average Query Rate
+          context: dns_window_avg_qps
+          units: 'queries/s'
+          algorithm: absolute
+          instances:
+            by_labels: [device]
+          dimensions:
+            - selector: netmon_dns_window_avg_qps
               name: value
               options:
                 float: true

@@ -34,6 +34,8 @@ type Metric struct {
 type Observation struct {
  CollectedAt time.Time
  Metrics []Metric
+ // Sensitive adapter detail stays out of generic snapshots and metric labels.
+ Detail any `json:"-"`
 }
 
 type GroupState struct {

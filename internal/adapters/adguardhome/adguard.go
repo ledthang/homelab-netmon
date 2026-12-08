@@ -49,6 +49,11 @@ type stats struct{
  Parental *uint64 `json:"num_replaced_parental"`
  Average *float64 `json:"avg_processing_time"`
  Buckets []uint64 `json:"dns_queries"`
+ TopClients []map[string]uint64 `json:"top_clients"`
+ TopQueried []map[string]uint64 `json:"top_queried_domains"`
+ TopBlocked []map[string]uint64 `json:"top_blocked_domains"`
+ UpstreamResponses []map[string]uint64 `json:"top_upstreams_responses"`
+ UpstreamTimes []map[string]float64 `json:"top_upstreams_avg_time"`
 }
 func gauge(n,u string,x uint64)model.Metric{return model.Metric{Name:n,Unit:u,Kind:model.Gauge,Integer:&x}}
 func real(n,u string,x float64)model.Metric{return model.Metric{Name:n,Unit:u,Kind:model.Gauge,Number:&x}}
@@ -77,6 +82,8 @@ func(a *Adapter) Collect(ctx context.Context,group string)(model.Observation,err
   var sum uint64;for _,v:=range s.Buckets{if math.MaxUint64-sum<v{return o,fmt.Errorf("AGH bucket overflow")};sum+=v}
   if sum!=*s.Queries{return o,fmt.Errorf("AGH totals do not match buckets")}
   o.Metrics=[]model.Metric{gauge("dns_window_seconds","seconds",uint64(a.WindowHours)*3600),gauge("dns_queries","queries",*s.Queries),gauge("dns_blocked_filtering","queries",*s.Blocked)}
+  o.Detail=makeDetail(s,a.WindowHours)
+  o.Metrics=append(o.Metrics,real("dns_window_avg_qps","queries/s",float64(*s.Queries)/float64(a.WindowHours*3600)))
   for _,v:=range []struct{name string;value *uint64}{{"dns_safebrowsing",s.SafeBrowsing},{"dns_safesearch",s.SafeSearch},{"dns_parental",s.Parental}}{if v.value!=nil{o.Metrics=append(o.Metrics,gauge(v.name,"queries",*v.value))}}
   if *s.Queries>0{o.Metrics=append(o.Metrics,real("dns_block_ratio","percent",100*float64(*s.Blocked)/float64(*s.Queries)));if s.Average!=nil&&*s.Average>=0&& !math.IsInf(*s.Average,0){o.Metrics=append(o.Metrics,real("dns_avg_processing_ms","milliseconds",*s.Average*1000))}}
  default:return o,fmt.Errorf("unknown AGH group")

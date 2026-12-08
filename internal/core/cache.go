@@ -7,6 +7,8 @@ import (
 )
 
 type Cache struct {
+ // OnUpdate is configured before polling starts and must not block.
+ OnUpdate func()
  mu sync.RWMutex
  groups map[string]model.GroupState
 }
@@ -14,7 +16,7 @@ type Cache struct {
 // Update assumes observations are immutable after publication.
 func (c *Cache) Update(group string, at time.Time, obs model.Observation, err error) {
  c.mu.Lock()
- defer c.mu.Unlock()
+ defer func(){c.mu.Unlock();if c.OnUpdate!=nil{c.OnUpdate()}}()
  if c.groups == nil { c.groups = make(map[string]model.GroupState) }
  g := c.groups[group]
  g.Attempts++

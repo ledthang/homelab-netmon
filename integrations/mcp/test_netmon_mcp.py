@@ -7,8 +7,13 @@ class TestBridge(unittest.TestCase):
         self.assertEqual(r["result"]["protocolVersion"],"2025-03-26")
     def test_tools(self):
         r=m.response({"jsonrpc":"2.0","id":2,"method":"tools/list"})
-        self.assertEqual(len(r["result"]["tools"]),6)
+        self.assertEqual(len(r["result"]["tools"]),7)
         self.assertTrue(all(t["annotations"]["readOnlyHint"] for t in r["result"]["tools"]))
+    def test_dns_statistics(self):
+        with patch.object(m,"get",return_value={"Device":"dns"}) as g:
+            self.assertEqual(m.call("dns_statistics",{"device":"dns"})["Device"],"dns")
+            g.assert_called_once_with(m.BASE,"/api/v1/dns",{"device":"dns"})
+        with self.assertRaises(ValueError): m.call("dns_statistics",{"device":"dns","url":"https://example.com"})
     def test_history_allowlist(self):
         with patch.object(m,"charts",return_value={}):
             with self.assertRaises(ValueError): m.call("chart_history",{"chart":"system.cpu"})
