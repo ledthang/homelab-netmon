@@ -6,6 +6,42 @@
 
 A lightweight, read-only network infrastructure monitor for homelabs. Collect SNMP, vendor HTTP, DNS and IDS telemetry in one native Go process, visualize it in Netdata, and give AI agents restricted access through MCP. No Docker or Prometheus server required.
 
+## Quick start
+
+For a native installation, you need Linux (amd64 or arm64), systemd, administrator access, and at least one reachable device supported by an [adapter](#supported-adapters). Netdata and MCP are optional.
+
+Download the architecture-specific binary, `deploy.tar.gz`, and `SHA256SUMS` from the same [release](https://github.com/ledthang/homelab-netmon/releases) into a fresh directory. Set `binary` to the filename you downloaded (`netmon-linux-arm64` on arm64). Check that **both** downloads report `OK` before installing:
+
+```sh
+binary=netmon-linux-amd64
+verify_release() {
+  for artifact in "$binary" deploy.tar.gz; do
+    checksum=$(awk -v file="$artifact" '$2 == file { print; n++ } END { if (n != 1) exit 1 }' SHA256SUMS) || return 1
+    printf '%s\n' "$checksum" | sha256sum --check --strict || return 1
+  done
+}
+verify_release && chmod +x "$binary" && "./$binary" -version
+```
+
+For a native systemd installation:
+
+```sh
+tar -xzf deploy.tar.gz
+sudo bash deploy/install.sh "./$binary"
+sudoedit /etc/netmon/config.json
+```
+
+Use [example configuration](configs/example.json) as a template; for DNS nodes see the separate [AdGuard Home example](configs/adguardhome.example.json) and merge only the needed entries; replace documentation addresses, remove unused devices and set the local community-file paths. Create the referenced SNMP community files locally, owned by root:netmon with mode 0640. For a foreground test, stop any running Netmon service first and use a writable history path or disable SQLite.
+
+```sh
+sudo systemctl enable --now netmon
+systemctl status netmon --no-pager
+journalctl -u netmon -n 30 --no-pager
+curl -fsS http://127.0.0.1:9877/healthz
+```
+
+Allow time for initial polling and at least two distinct successful samples for derived rates. A successful systemd start does not guarantee HTTP readiness; retry the health endpoint with a bounded timeout before evaluating the upgrade. Upgrade by verifying new artifacts, backing up local configuration and binary, rerunning the installer and restarting Netmon. The installer preserves configuration; uninstall retains configuration and credentials. For v0.4.1, upgrade both the collector binary and MCP modules from the same verified release.
+
 ## What's new in v0.4.1
 
 The read-only MCP `operational_context` tool combines freshness-bounded device groups, selected operational gauges, active Netmon alarms and optional Netdata history from up to four exact Netmon chart IDs. Freshness limits now derive from collector group intervals. History requests use unaligned time windows and report populated, null and partial row counts separately from retrieval completeness. The tool preserves source timestamps and null samples; it does not infer incidents or causality. See [operational context](docs/correlation.md).
@@ -56,35 +92,6 @@ flowchart LR
 ```
 
 The arrows represent data flow, not connection initiation. See [architecture](docs/architecture.md) for collection and freshness behavior.
-
-## Quick start
-
-Download the correct architecture binary, `deploy.tar.gz` and `SHA256SUMS` from the same [release](https://github.com/ledthang/homelab-netmon/releases) into a fresh directory. Verify the downloaded artifacts before using them:
-
-```sh
-sha256sum --ignore-missing -c SHA256SUMS &&
-chmod +x netmon-linux-amd64 &&
-./netmon-linux-amd64 -version
-```
-
-For a native systemd installation:
-
-```sh
-tar -xzf deploy.tar.gz
-sudo bash deploy/install.sh ./netmon-linux-amd64
-sudoedit /etc/netmon/config.json
-```
-
-Use [example configuration](configs/example.json) as a template; for DNS nodes see the separate [AdGuard Home example](configs/adguardhome.example.json) and merge only the needed entries; replace documentation addresses, remove unused devices and set the local community-file paths. Create the referenced SNMP community files locally, owned by root:netmon with mode 0640. For a foreground test, stop any running Netmon service first and use a writable history path or disable SQLite.
-
-```sh
-sudo systemctl enable --now netmon
-systemctl status netmon --no-pager
-journalctl -u netmon -n 30 --no-pager
-curl -fsS http://127.0.0.1:9877/healthz
-```
-
-Allow time for initial polling and at least two distinct successful samples for derived rates. A successful systemd start does not guarantee HTTP readiness; retry the health endpoint with a bounded timeout before evaluating the upgrade. Upgrade by verifying new artifacts, backing up local configuration and binary, rerunning the installer and restarting Netmon. The installer preserves configuration; uninstall retains configuration and credentials. For v0.4.1, upgrade both the collector binary and MCP modules from the same verified release.
 
 ## Configuration and API
 
