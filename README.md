@@ -1,5 +1,7 @@
 # Homelab Netmon
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 [![CI](https://github.com/ledthang/homelab-netmon/actions/workflows/ci.yml/badge.svg)](https://github.com/ledthang/homelab-netmon/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/ledthang/homelab-netmon)](https://github.com/ledthang/homelab-netmon/releases)
 ![Go](https://img.shields.io/badge/Go-1.22%2B-00ADD8)
@@ -137,3 +139,6 @@ python3 -m unittest discover -s integrations/mcp -v
 
 Use Conventional Commits. Main-branch builds are prereleases by default. An explicit change to VERSION on main or a version tag requests a stable release after tests. Stable tags are never overwritten. See [discovery notes](docs/discovery.md) and [architecture](docs/architecture.md).
 
+## License
+
+[MIT](LICENSE).
